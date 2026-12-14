@@ -1,0 +1,18 @@
+{
+  "name": "오늘의 냉파",
+  "short_name": "오늘의 냉파",
+  "description": "냉장고 남은 재료로 오늘의 레시피와 냉파 식단을 추천받으세요.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F8F7",
+  "theme_color": "#10B981",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
