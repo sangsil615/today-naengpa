@@ -372,7 +372,9 @@ export function FridgeTab({
                             value={editingMemoText}
                             onChange={(e) => setEditingMemoText(e.target.value)}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') commitMemoEdit(item.id);
+                              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                                commitMemoEdit(item.id);
+                              }
                               if (e.key === 'Escape') setEditingMemoId(null);
                             }}
                             placeholder="예: 반 모, 2알"

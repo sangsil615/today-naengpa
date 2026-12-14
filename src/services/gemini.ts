@@ -10,7 +10,56 @@ import type {
   SeasoningItem,
 } from '../types';
 
-const GEMINI_MODEL = 'gemini-4-hydrogen';
+const MODEL_FALLBACK_CHAIN = [
+  'gemini-4-hydrogen',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+] as const;
+
+function isRetryableModelError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /503|500|429|UNAVAILABLE|OVERLOADED|RESOURCE_EXHAUSTED|high demand|quota|rate limit|temporarily/i.test(
+    msg
+  );
+}
+
+async function createStructuredJsonText(
+  ai: GoogleGenAI,
+  prompt: string,
+  schema: Record<string, unknown>
+): Promise<string> {
+  let lastError: unknown;
+
+  for (let i = 0; i < MODEL_FALLBACK_CHAIN.length; i++) {
+    const model = MODEL_FALLBACK_CHAIN[i];
+    try {
+      const response = await ai.interactions.create({
+        model,
+        system_instruction: SYSTEM_INSTRUCTION,
+        input: prompt,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema,
+        },
+      });
+      const text = response.output_text;
+      if (!text) throw new Error('AI 응답이 비어 있습니다.');
+      return text;
+    } catch (err) {
+      lastError = err;
+      const hasNext = i < MODEL_FALLBACK_CHAIN.length - 1;
+      if (hasNext && isRetryableModelError(err)) {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastError;
+}
 
 function makeId(prefix: string) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -138,6 +187,11 @@ function formatGeminiError(err: unknown): Error {
       'Gemini API 키가 올바르지 않거나 권한이 없습니다. 우측 상단 설정에서 키를 다시 확인해 주세요.'
     );
   }
+  if (/503|UNAVAILABLE|OVERLOADED|high demand/i.test(msg)) {
+    return new Error(
+      '현재 Google AI 서버가 일시적으로 혼잡합니다. 잠시 후 다시 시도하거나 우측의 샘플 체험을 이용해 주세요.'
+    );
+  }
   if (/429|RESOURCE_EXHAUSTED|quota|rate limit/i.test(msg)) {
     return new Error(
       '잠시 API 호출 한도에 도달했습니다. 1분 정도 뒤에 다시 시도해 주세요.'
@@ -163,30 +217,17 @@ export async function generateSingleRecipes(
 
 위 재료와 조건을 바탕으로 지금 바로 만들어 먹기 좋은 서로 다른 매력의 단품 레시피 3가지를 추천해 주세요.`;
 
-    const response = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      system_instruction: SYSTEM_INSTRUCTION,
-      input: prompt,
-      store: false,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            recipes: {
-              type: 'array',
-              items: RECIPE_ITEM_SCHEMA,
-              description: '추천 단품 레시피 3개',
-            },
-          },
-          required: ['recipes'],
+    const text = await createStructuredJsonText(ai, prompt, {
+      type: 'object',
+      properties: {
+        recipes: {
+          type: 'array',
+          items: RECIPE_ITEM_SCHEMA,
+          description: '추천 단품 레시피 3개',
         },
       },
+      required: ['recipes'],
     });
-
-    const text = response.output_text;
-    if (!text) throw new Error('AI 응답이 비어 있습니다.');
 
     const parsed = JSON.parse(text) as { recipes: RawRecipePayload[] };
     return (parsed.recipes ?? [])
@@ -216,60 +257,47 @@ export async function generateMealPlan(
 - Day 1과 앞쪽 날짜에 임박 재료를 집중적으로 소진하고, 메뉴가 지나치게 겹치지 않도록 알차게 짜주세요.
 - 부족한 재료가 있다면 shoppingList에 중복 없이 정리하고, 완전 냉파(부족한 재료 비허용)일 때는 shoppingList를 빈 배열로 두세요.`;
 
-    const response = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      system_instruction: SYSTEM_INSTRUCTION,
-      input: prompt,
-      store: false,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            title: { type: 'string', description: '식단표 제목 (예: 임박 두부·대파 3일 냉파 식단)' },
-            summaryTip: { type: 'string', description: '이 식단표를 따라가며 재료를 알뜰하게 쓰는 전체 팁 1~2문장' },
-            days: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  day: { type: 'integer' },
-                  label: { type: 'string', description: '예: Day 1 · 임박 재료 집중 소진' },
-                  meals: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        mealType: { type: 'string', enum: ['아침', '점심', '저녁'] },
-                        recipe: RECIPE_ITEM_SCHEMA,
-                      },
-                      required: ['mealType', 'recipe'],
-                    },
+    const text = await createStructuredJsonText(ai, prompt, {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: '식단표 제목 (예: 임박 두부·대파 3일 냉파 식단)' },
+        summaryTip: { type: 'string', description: '이 식단표를 따라가며 재료를 알뜰하게 쓰는 전체 팁 1~2문장' },
+        days: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              day: { type: 'integer' },
+              label: { type: 'string', description: '예: Day 1 · 임박 재료 집중 소진' },
+              meals: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    mealType: { type: 'string', enum: ['아침', '점심', '저녁'] },
+                    recipe: RECIPE_ITEM_SCHEMA,
                   },
+                  required: ['mealType', 'recipe'],
                 },
-                required: ['day', 'label', 'meals'],
               },
             },
-            shoppingList: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  name: { type: 'string' },
-                  amount: { type: 'string' },
-                },
-                required: ['name'],
-              },
-            },
+            required: ['day', 'label', 'meals'],
           },
-          required: ['title', 'summaryTip', 'days', 'shoppingList'],
+        },
+        shoppingList: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              amount: { type: 'string' },
+            },
+            required: ['name'],
+          },
         },
       },
+      required: ['title', 'summaryTip', 'days', 'shoppingList'],
     });
-
-    const text = response.output_text;
-    if (!text) throw new Error('AI 응답이 비어 있습니다.');
 
     const parsed = JSON.parse(text) as {
       title: string;
@@ -351,20 +379,7 @@ export async function regenerateSingleMeal(
 
 위 메뉴들과 겹치지 않으면서 보유 재료를 잘 활용하는 새로운 ${mealType} 레시피 1가지만 추천해 주세요.`;
 
-    const response = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      system_instruction: SYSTEM_INSTRUCTION,
-      input: prompt,
-      store: false,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: RECIPE_ITEM_SCHEMA,
-      },
-    });
-
-    const text = response.output_text;
-    if (!text) throw new Error('AI 응답이 비어 있습니다.');
+    const text = await createStructuredJsonText(ai, prompt, RECIPE_ITEM_SCHEMA);
 
     const parsed = JSON.parse(text) as RawRecipePayload;
     return hydrateRecipe(parsed, fridge, seasonings, conditions.servings);
