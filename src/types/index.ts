@@ -2,6 +2,10 @@ export type AppTab = 'fridge' | 'recommend' | 'saved';
 
 export type UrgencyLevel = 'today' | 'soon' | 'normal';
 
+export type StorageZone = '냉장' | '냉동' | '실온';
+
+export type ConsumeDecision = 'all' | 'half' | 'keep';
+
 export type IngredientCategory =
   | '채소'
   | '육류·계란'
@@ -14,6 +18,7 @@ export interface FridgeItem {
   id: string;
   name: string;
   category: IngredientCategory;
+  storage?: StorageZone;
   urgency: UrgencyLevel;
   memo?: string;
   addedAt: number;

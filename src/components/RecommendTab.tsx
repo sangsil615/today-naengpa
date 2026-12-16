@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Flame,
   KeyRound,
   Loader2,
   Plus,
@@ -40,6 +39,7 @@ import type {
   RecommendMode,
   SeasoningItem,
 } from '../types';
+import { FryMascot } from './FryMascot';
 
 interface RecommendTabProps {
   fridge: FridgeItem[];
@@ -98,7 +98,7 @@ export function RecommendTab({
 
   const toggleMeal = (meal: MealType) => {
     const exists = conditions.meals.includes(meal);
-    if (exists && conditions.meals.length === 1) return; // keep at least 1 meal
+    if (exists && conditions.meals.length === 1) return;
     const nextMeals = exists
       ? conditions.meals.filter((m) => m !== meal)
       : ALL_MEALS.filter((m) => m === meal || conditions.meals.includes(m));
@@ -244,14 +244,14 @@ export function RecommendTab({
   return (
     <div className="space-y-5">
       {/* Mode Switcher */}
-      <div className="bg-white rounded-2xl border border-[#E6ECE9] p-1.5 grid grid-cols-2 gap-1.5">
+      <div className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] p-1.5 grid grid-cols-2 gap-1.5">
         <button
           type="button"
           onClick={() => setMode('mealplan')}
-          className={`h-11 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`h-11 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
             mode === 'mealplan'
-              ? 'bg-emerald-500 text-white shadow-xs'
-              : 'text-[#5C6B64] hover:bg-[#F6F8F7]'
+              ? 'bg-[#FFE484] text-[#4A3B31] shadow-2xs'
+              : 'text-[#8D7A6B] hover:bg-[#FFFDF4]'
           }`}
         >
           <CalendarDays className="w-4 h-4" />
@@ -260,10 +260,10 @@ export function RecommendTab({
         <button
           type="button"
           onClick={() => setMode('recipe')}
-          className={`h-11 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`h-11 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
             mode === 'recipe'
-              ? 'bg-emerald-500 text-white shadow-xs'
-              : 'text-[#5C6B64] hover:bg-[#F6F8F7]'
+              ? 'bg-[#FFE484] text-[#4A3B31] shadow-2xs'
+              : 'text-[#8D7A6B] hover:bg-[#FFFDF4]'
           }`}
         >
           <Utensils className="w-4 h-4" />
@@ -272,60 +272,59 @@ export function RecommendTab({
       </div>
 
       {/* Compact Fridge Context Bar */}
-      <div className="bg-white rounded-2xl border border-[#E6ECE9] px-4 py-3 flex items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border-[1.5px] border-[#EFE5D4] px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap text-xs sm:text-sm">
-          <span className="font-semibold text-[#17201C]">
+          <span className="font-bold text-[#4A3B31]">
             내 냉장고 {fridge.length}개
           </span>
           {urgentCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-xs font-semibold">
-              <Flame className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFE4DC] text-[#B83B24] text-xs font-bold">
               임박 {urgentCount}개
             </span>
           )}
-          <span className="text-[#7D8C85] text-xs hidden sm:inline">
+          <span className="text-[#8D7A6B] text-xs hidden sm:inline">
             · 기본 양념 {seasonings.filter((s) => s.owned).length}종 보유
           </span>
         </div>
         <button
           type="button"
           onClick={onGoFridge}
-          className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 shrink-0 cursor-pointer"
+          className="text-xs font-bold text-[#E07A5F] hover:text-[#B83B24] shrink-0 cursor-pointer"
         >
           재료 수정
         </button>
       </div>
 
       {/* Conditions Card */}
-      <section className="bg-white rounded-2xl border border-[#E6ECE9] overflow-hidden">
+      <section className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] overflow-hidden">
         <button
           type="button"
           onClick={() => setFiltersOpen((v) => !v)}
-          className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#FAFDFB] transition-colors cursor-pointer"
+          className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#FFFDF4] transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-emerald-600" />
-            <span className="text-sm font-bold text-[#17201C]">추천 조건 설정</span>
-            <span className="text-xs text-[#73827B]">
+          <div className="flex items-center gap-2 min-w-0">
+            <SlidersHorizontal className="w-4 h-4 text-[#E07A5F] shrink-0" />
+            <span className="text-sm font-bold text-[#4A3B31] shrink-0">추천 조건 설정</span>
+            <span className="text-xs text-[#8D7A6B] truncate">
               {mode === 'mealplan'
                 ? `${conditions.days}일 · ${conditions.meals.join('/')} · ${conditions.servings}인분`
                 : `${conditions.servings}인분 · ${conditions.maxTime} · ${conditions.difficulty}`}
             </span>
           </div>
           {filtersOpen ? (
-            <ChevronUp className="w-4.5 h-4.5 text-[#6A7972]" />
+            <ChevronUp className="w-4.5 h-4.5 text-[#8D7A6B] shrink-0" />
           ) : (
-            <ChevronDown className="w-4.5 h-4.5 text-[#6A7972]" />
+            <ChevronDown className="w-4.5 h-4.5 text-[#8D7A6B] shrink-0" />
           )}
         </button>
 
         {filtersOpen && (
-          <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-[#EFF3F1] space-y-4">
+          <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-[#F4ECE0] space-y-4">
             {/* Mealplan-only options */}
             {mode === 'mealplan' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5C6B64] mb-2">
+                  <label className="block text-xs font-bold text-[#8D7A6B] mb-2">
                     식단 기간
                   </label>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -334,10 +333,10 @@ export function RecommendTab({
                         key={d}
                         type="button"
                         onClick={() => onChangeConditions({ ...conditions, days: d })}
-                        className={`h-9 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                        className={`h-9 rounded-xl text-xs font-bold border-[1.5px] transition-all cursor-pointer ${
                           conditions.days === d
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                            : 'bg-white border-[#E2E9E5] text-[#5C6B64] hover:bg-[#F6F8F7]'
+                            ? 'bg-[#4A3B31] border-[#4A3B31] text-[#FFFDF4]'
+                            : 'bg-[#FFFDF4] border-[#EFE5D4] text-[#6E5B4E] hover:border-[#D6C7B2]'
                         }`}
                       >
                         {d}일
@@ -347,7 +346,7 @@ export function RecommendTab({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#5C6B64] mb-2">
+                  <label className="block text-xs font-bold text-[#8D7A6B] mb-2">
                     하루 끼니 선택 (복수 선택)
                   </label>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -358,10 +357,10 @@ export function RecommendTab({
                           key={m}
                           type="button"
                           onClick={() => toggleMeal(m)}
-                          className={`h-9 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                          className={`h-9 rounded-xl text-xs font-bold border-[1.5px] inline-flex items-center justify-center gap-1 transition-all cursor-pointer ${
                             active
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                              : 'bg-white border-[#E2E9E5] text-[#5C6B64] hover:bg-[#F6F8F7]'
+                              ? 'bg-[#4A3B31] border-[#4A3B31] text-[#FFFDF4]'
+                              : 'bg-[#FFFDF4] border-[#EFE5D4] text-[#6E5B4E] hover:border-[#D6C7B2]'
                           }`}
                         >
                           {active && <Check className="w-3 h-3" strokeWidth={2.6} />}
@@ -374,10 +373,10 @@ export function RecommendTab({
               </div>
             )}
 
-            {/* Common filters: servings, time, difficulty */}
+            {/* Common filters */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#5C6B64] mb-2">
+                <label className="block text-xs font-bold text-[#8D7A6B] mb-2">
                   인원수
                 </label>
                 <div className="grid grid-cols-4 gap-1">
@@ -388,10 +387,10 @@ export function RecommendTab({
                       onClick={() =>
                         onChangeConditions({ ...conditions, servings: num })
                       }
-                      className={`h-9 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                      className={`h-9 rounded-xl text-xs font-bold border-[1.5px] transition-all cursor-pointer ${
                         conditions.servings === num
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                          : 'bg-white border-[#E2E9E5] text-[#5C6B64] hover:bg-[#F6F8F7]'
+                          ? 'bg-[#FFE484] border-[#E8C55A] text-[#4A3B31]'
+                          : 'bg-[#FFFDF4] border-[#EFE5D4] text-[#6E5B4E] hover:border-[#D6C7B2]'
                       }`}
                     >
                       {num}인
@@ -401,7 +400,7 @@ export function RecommendTab({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#5C6B64] mb-2">
+                <label className="block text-xs font-bold text-[#8D7A6B] mb-2">
                   조리 시간
                 </label>
                 <div className="grid grid-cols-3 gap-1">
@@ -412,10 +411,10 @@ export function RecommendTab({
                       onClick={() =>
                         onChangeConditions({ ...conditions, maxTime: t })
                       }
-                      className={`h-9 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                      className={`h-9 rounded-xl text-xs font-bold border-[1.5px] transition-all cursor-pointer ${
                         conditions.maxTime === t
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                          : 'bg-white border-[#E2E9E5] text-[#5C6B64] hover:bg-[#F6F8F7]'
+                          ? 'bg-[#FFE484] border-[#E8C55A] text-[#4A3B31]'
+                          : 'bg-[#FFFDF4] border-[#EFE5D4] text-[#6E5B4E] hover:border-[#D6C7B2]'
                       }`}
                     >
                       {t}
@@ -425,7 +424,7 @@ export function RecommendTab({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#5C6B64] mb-2">
+                <label className="block text-xs font-bold text-[#8D7A6B] mb-2">
                   난이도
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -436,10 +435,10 @@ export function RecommendTab({
                       onClick={() =>
                         onChangeConditions({ ...conditions, difficulty: diff })
                       }
-                      className={`h-9 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                      className={`h-9 rounded-xl text-xs font-bold border-[1.5px] transition-all cursor-pointer ${
                         conditions.difficulty === diff
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                          : 'bg-white border-[#E2E9E5] text-[#5C6B64] hover:bg-[#F6F8F7]'
+                          ? 'bg-[#FFE484] border-[#E8C55A] text-[#4A3B31]'
+                          : 'bg-[#FFFDF4] border-[#EFE5D4] text-[#6E5B4E] hover:border-[#D6C7B2]'
                       }`}
                     >
                       {diff}
@@ -451,7 +450,7 @@ export function RecommendTab({
 
             {/* Excluded ingredients */}
             <div>
-              <label className="block text-xs font-semibold text-[#5C6B64] mb-2">
+              <label className="block text-xs font-bold text-[#8D7A6B] mb-2">
                 못 먹는 재료 · 알레르기 제외
               </label>
               <div className="flex gap-2">
@@ -466,13 +465,13 @@ export function RecommendTab({
                     }
                   }}
                   placeholder="예: 오이, 고수, 갑각류"
-                  className="flex-1 h-9 px-3 rounded-xl bg-[#F6F8F7] border border-[#E2E9E5] text-xs text-[#17201C] placeholder:text-[#8A9992] focus:outline-none focus:border-emerald-500 focus:bg-white"
+                  className="flex-1 h-9 px-3 rounded-xl bg-[#FFFDF4] border-[1.5px] border-[#EFE5D4] text-xs text-[#4A3B31] placeholder:text-[#A89687] focus:outline-none focus:border-[#4A3B31] focus:bg-white"
                 />
                 <button
                   type="button"
                   onClick={addExcluded}
                   disabled={!excludeInput.trim()}
-                  className="h-9 px-3 rounded-xl bg-[#F2F5F3] hover:bg-[#E6ECE9] disabled:opacity-50 text-xs font-semibold text-[#35443E] inline-flex items-center gap-1 cursor-pointer"
+                  className="h-9 px-3 rounded-xl bg-[#F7F1E5] hover:bg-[#EFE5D4] disabled:opacity-50 text-xs font-bold text-[#4A3B31] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>제외</span>
@@ -483,13 +482,13 @@ export function RecommendTab({
                   {conditions.excludedIngredients.map((ex) => (
                     <span
                       key={ex}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-medium"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFE4DC] text-[#B83B24] text-xs font-bold"
                     >
                       <span>{ex} 제외</span>
                       <button
                         type="button"
                         onClick={() => removeExcluded(ex)}
-                        className="hover:text-rose-900 cursor-pointer"
+                        className="hover:opacity-70 cursor-pointer"
                         aria-label={`${ex} 제외 해제`}
                       >
                         <X className="w-3 h-3" />
@@ -510,23 +509,23 @@ export function RecommendTab({
                     prioritizeUrgent: !conditions.prioritizeUrgent,
                   })
                 }
-                className={`p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                className={`p-3 rounded-2xl border-[1.5px] text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
                   conditions.prioritizeUrgent
-                    ? 'bg-emerald-50/60 border-emerald-200'
-                    : 'bg-[#F9FBFA] border-[#E6ECE9]'
+                    ? 'bg-[#E6F6EC] border-[#BFE5CD]'
+                    : 'bg-[#FFFDF4] border-[#EFE5D4]'
                 }`}
               >
                 <div>
-                  <p className="text-xs font-bold text-[#17201C]">
+                  <p className="text-xs font-bold text-[#4A3B31]">
                     임박 · 남은 재료 소진 우선
                   </p>
-                  <p className="text-[11px] text-[#6A7972] mt-0.5">
+                  <p className="text-[11px] text-[#8D7A6B] mt-0.5">
                     유통기한 임박 재료부터 먼저 활용
                   </p>
                 </div>
                 <div
                   className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                    conditions.prioritizeUrgent ? 'bg-emerald-500' : 'bg-[#CBD5D0]'
+                    conditions.prioritizeUrgent ? 'bg-[#3AA86E]' : 'bg-[#D6C7B2]'
                   }`}
                 >
                   <div
@@ -545,17 +544,17 @@ export function RecommendTab({
                     allowMissing: !conditions.allowMissing,
                   })
                 }
-                className={`p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                className={`p-3 rounded-2xl border-[1.5px] text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
                   conditions.allowMissing
-                    ? 'bg-amber-50/70 border-amber-200'
-                    : 'bg-[#F9FBFA] border-[#E6ECE9]'
+                    ? 'bg-[#FFF6D6] border-[#F2DC9B]'
+                    : 'bg-[#FFFDF4] border-[#EFE5D4]'
                 }`}
               >
                 <div>
-                  <p className="text-xs font-bold text-[#17201C]">
+                  <p className="text-xs font-bold text-[#4A3B31]">
                     부족한 재료 1~2개 허용
                   </p>
-                  <p className="text-[11px] text-[#6A7972] mt-0.5">
+                  <p className="text-[11px] text-[#8D7A6B] mt-0.5">
                     {conditions.allowMissing
                       ? 'ON · 장보기 체크리스트 자동 생성'
                       : 'OFF · 보유 재료 100% 완전 냉파'}
@@ -563,7 +562,7 @@ export function RecommendTab({
                 </div>
                 <div
                   className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                    conditions.allowMissing ? 'bg-amber-500' : 'bg-[#CBD5D0]'
+                    conditions.allowMissing ? 'bg-[#E07A5F]' : 'bg-[#D6C7B2]'
                   }`}
                 >
                   <div
@@ -581,17 +580,17 @@ export function RecommendTab({
       {/* Primary Action Area */}
       <div className="space-y-2.5">
         {!apiKey.trim() && (
-          <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="p-3.5 rounded-2xl bg-[#FFF6D6] border-[1.5px] border-[#F2DC9B] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-start gap-2.5">
-              <KeyRound className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-900 leading-relaxed">
-                <strong>Gemini API 키가 아직 설정되지 않았어요.</strong> 개인 무료 키를 입력하거나, 아래 <strong>샘플 체험</strong>으로 화면을 먼저 둘러보세요.
+              <KeyRound className="w-4 h-4 text-[#8F5F00] shrink-0 mt-0.5" />
+              <p className="text-xs text-[#6E5B4E] leading-relaxed">
+                <strong className="text-[#4A3B31]">Gemini API 키가 아직 설정되지 않았어요.</strong> 개인 무료 키를 입력하거나, 아래 <strong className="text-[#4A3B31]">샘플 체험</strong>으로 먼저 둘러보세요.
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenSettings}
-              className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-amber-800 hover:bg-amber-100/50 cursor-pointer"
+              className="shrink-0 px-3 py-1.5 rounded-xl bg-white border-[1.5px] border-[#F2DC9B] text-xs font-bold text-[#4A3B31] hover:bg-[#FFFDF4] cursor-pointer"
             >
               API 키 설정하기
             </button>
@@ -603,16 +602,16 @@ export function RecommendTab({
             type="button"
             disabled={loading}
             onClick={() => handleGenerate(false)}
-            className="flex-1 h-12 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white text-sm font-bold shadow-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-wait"
+            className="flex-1 h-12 px-5 rounded-2xl bg-[#4A3B31] hover:bg-[#3A2D25] disabled:opacity-60 text-[#FFFDF4] text-sm font-bold shadow-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-wait"
           >
             {loading && !isDemoResult ? (
               <>
-                <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                <span>AI가 냉파 조합을 짜는 중...</span>
+                <Loader2 className="w-4.5 h-4.5 animate-spin text-[#FFE484]" />
+                <span>후라이가 냉파 조합을 짜는 중...</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-4.5 h-4.5" />
+                <Sparkles className="w-4.5 h-4.5 text-[#FFE484]" />
                 <span>
                   {mode === 'mealplan'
                     ? `AI로 ${conditions.days}일 냉파 식단 짜기`
@@ -626,19 +625,19 @@ export function RecommendTab({
             type="button"
             disabled={loading}
             onClick={() => handleGenerate(true)}
-            className="h-12 px-4 rounded-2xl bg-white hover:bg-[#F2F5F3] border border-[#DCE4E0] text-xs font-semibold text-[#4A5952] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            className="h-12 px-4 rounded-2xl bg-[#FFF6D6] hover:bg-[#FFE484] border-[1.5px] border-[#F2DC9B] text-xs font-bold text-[#4A3B31] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             {loading && isDemoResult ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Sparkles className="w-3.5 h-3.5 text-[#E07A5F]" />
             )}
             <span>샘플 체험</span>
           </button>
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2 text-xs text-rose-700">
+          <div className="p-3.5 rounded-2xl bg-[#FFE4DC] border-[1.5px] border-[#F8C4B4] flex items-start gap-2 text-xs font-medium text-[#B83B24]">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-relaxed">{error}</span>
           </div>
@@ -651,13 +650,13 @@ export function RecommendTab({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="bg-white rounded-2xl border border-[#E6ECE9] p-5 space-y-3"
+              className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] p-5 space-y-3"
             >
-              <div className="h-4 w-1/3 bg-[#E9EFEA] rounded-md" />
-              <div className="h-3.5 w-3/4 bg-[#F1F5F2] rounded-md" />
+              <div className="h-4 w-1/3 bg-[#F7F1E5] rounded-lg" />
+              <div className="h-3.5 w-3/4 bg-[#FFFDF4] rounded-lg" />
               <div className="flex gap-2">
-                <div className="h-6 w-16 bg-[#F1F5F2] rounded-full" />
-                <div className="h-6 w-20 bg-[#F1F5F2] rounded-full" />
+                <div className="h-6 w-16 bg-[#F7F1E5] rounded-full" />
+                <div className="h-6 w-20 bg-[#F7F1E5] rounded-full" />
               </div>
             </div>
           ))}
@@ -668,15 +667,15 @@ export function RecommendTab({
       {!loading && mode === 'recipe' && singleRecipes.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-bold text-[#17201C]">
+            <h2 className="text-[15px] font-bold text-[#4A3B31]">
               추천 레시피 ({singleRecipes.length})
               {isDemoResult && (
-                <span className="ml-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                <span className="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFF6D6] text-[#8F5F00]">
                   샘플 모드
                 </span>
               )}
             </h2>
-            <span className="text-xs text-[#73827B]">카드를 누르면 상세 조리법이 열려요</span>
+            <span className="text-xs text-[#8D7A6B]">카드를 누르면 조리법과 재료 털기가 열려요</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
@@ -686,16 +685,16 @@ export function RecommendTab({
                 <div
                   key={recipe.id}
                   onClick={() => onSelectRecipe(recipe)}
-                  className="bg-white rounded-2xl border border-[#E6ECE9] hover:border-emerald-300 hover:shadow-sm p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer"
+                  className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] hover:border-[#4A3B31]/50 hover:shadow-sm p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F2F5F3] text-[#4A5952] text-[11px] font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFF6D6] text-[#8F5F00] text-[11px] font-bold">
                           <Clock className="w-3 h-3" />
                           {recipe.cookTimeMinutes}분
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F2F5F3] text-[#4A5952] text-[11px] font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F7F1E5] text-[#6E5B4E] text-[11px] font-bold">
                           <ChefHat className="w-3 h-3" />
                           {recipe.difficulty}
                         </span>
@@ -707,10 +706,10 @@ export function RecommendTab({
                           onToggleSaveRecipe(recipe);
                         }}
                         aria-label={saved ? '찜 해제' : '레시피 찜하기'}
-                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                        className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
                           saved
-                            ? 'text-emerald-600 bg-emerald-50'
-                            : 'text-[#8A9992] hover:bg-[#F2F5F3]'
+                            ? 'text-[#4A3B31] bg-[#FFE484]'
+                            : 'text-[#A89687] hover:bg-[#F7F1E5]'
                         }`}
                       >
                         <Bookmark
@@ -721,32 +720,32 @@ export function RecommendTab({
                     </div>
 
                     <div>
-                      <h3 className="text-[15px] font-bold text-[#17201C] leading-snug">
+                      <h3 className="text-[15px] font-bold text-[#4A3B31] leading-snug">
                         {recipe.title}
                       </h3>
-                      <p className="text-xs text-[#5C6B64] mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-[#8D7A6B] mt-1 line-clamp-2 leading-relaxed">
                         {recipe.summary}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#F1F5F3]">
+                  <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-[#F4ECE0]">
                     {recipe.usedUrgentIngredients.map((u) => (
                       <span
                         key={u}
-                        className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[11px] font-semibold"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFE4DC] text-[#B83B24] text-[11px] font-bold"
                       >
-                        <Flame className="w-3 h-3" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E05238]" />
                         {u}
                       </span>
                     ))}
                     {recipe.missingIngredients.length === 0 ? (
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
-                        완전 냉파
+                      <span className="px-2 py-0.5 rounded-lg bg-[#E6F6EC] text-[#276E4A] text-[11px] font-bold">
+                        재료 100% 보유
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[11px] font-semibold">
-                        장보기 {recipe.missingIngredients.length}개
+                      <span className="px-2 py-0.5 rounded-lg bg-[#FFF2CC] text-[#8F5F00] text-[11px] font-bold">
+                        부족 {recipe.missingIngredients.length}개
                       </span>
                     )}
                   </div>
@@ -761,21 +760,21 @@ export function RecommendTab({
       {!loading && mode === 'mealplan' && currentPlan && (
         <section className="space-y-4">
           {/* Plan Header Card */}
-          <div className="bg-white rounded-2xl border border-[#E6ECE9] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-[#FFF6D6] rounded-3xl border-[1.5px] border-[#F2DC9B] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#FFE484] text-[#4A3B31]">
                   {currentPlan.daysCount}일 식단 · {currentPlan.servings}인분
                 </span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#F2F5F3] text-[#4A5952]">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-white text-[#6E5B4E]">
                   {currentPlan.allowMissing ? '부족 재료 일부 허용' : '100% 완전 냉파'}
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#17201C] mt-1.5">
+              <h2 className="text-base sm:text-lg font-black text-[#4A3B31] mt-1.5">
                 {currentPlan.title}
               </h2>
               {currentPlan.summaryTip && (
-                <p className="text-xs text-[#5C6B64] mt-1 leading-relaxed">
+                <p className="text-xs text-[#6E5B4E] mt-1 leading-relaxed">
                   {currentPlan.summaryTip}
                 </p>
               )}
@@ -785,10 +784,10 @@ export function RecommendTab({
               type="button"
               onClick={() => onSaveMealPlan(currentPlan)}
               disabled={isPlanSaved(currentPlan.id)}
-              className={`shrink-0 h-10 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`shrink-0 h-10 px-4 rounded-2xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 isPlanSaved(currentPlan.id)
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                  : 'bg-[#17201C] hover:bg-[#2B3732] text-white'
+                  ? 'bg-[#E6F6EC] text-[#276E4A] border-[1.5px] border-[#BFE5CD] cursor-default'
+                  : 'bg-[#4A3B31] hover:bg-[#3A2D25] text-[#FFFDF4]'
               }`}
             >
               <Bookmark
@@ -801,12 +800,12 @@ export function RecommendTab({
             </button>
           </div>
 
-          {/* Shopping Checklist (only when allowMissing & items exist) */}
+          {/* Shopping Checklist */}
           {currentPlan.shoppingList.length > 0 && (
-            <div className="bg-amber-50/70 rounded-2xl border border-amber-200/80 p-4 space-y-2.5">
+            <div className="bg-white rounded-3xl border-[1.5px] border-[#F2DC9B] p-4 space-y-2.5">
               <div className="flex items-center gap-2">
-                <ShoppingBasket className="w-4 h-4 text-amber-700" />
-                <h3 className="text-sm font-bold text-amber-950">
+                <ShoppingBasket className="w-4 h-4 text-[#E07A5F]" />
+                <h3 className="text-sm font-bold text-[#4A3B31]">
                   부족한 재료 장보기 체크리스트 ({currentPlan.shoppingList.length})
                 </h3>
               </div>
@@ -816,24 +815,24 @@ export function RecommendTab({
                     key={item.name}
                     type="button"
                     onClick={() => toggleShoppingItem(item.name)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-[1.5px] transition-all cursor-pointer ${
                       item.checked
-                        ? 'bg-white/60 border-amber-200 text-amber-700/60 line-through'
-                        : 'bg-white border-amber-200 text-amber-950 hover:border-amber-400'
+                        ? 'bg-[#F7F1E5] border-[#EFE5D4] text-[#A89687] line-through'
+                        : 'bg-[#FFFDF4] border-[#EFE5D4] text-[#4A3B31] hover:border-[#4A3B31]'
                     }`}
                   >
                     <span
-                      className={`w-4 h-4 rounded-md border flex items-center justify-center ${
+                      className={`w-4 h-4 rounded-md border-[1.5px] flex items-center justify-center ${
                         item.checked
-                          ? 'bg-emerald-500 border-emerald-500 text-white'
-                          : 'border-amber-300'
+                          ? 'bg-[#4A3B31] border-[#4A3B31] text-[#FFFDF4]'
+                          : 'border-[#D6C7B2]'
                       }`}
                     >
                       {item.checked && <Check className="w-3 h-3" strokeWidth={3} />}
                     </span>
                     <span>{item.name}</span>
                     {item.amount && (
-                      <span className="text-[11px] text-amber-700/70">
+                      <span className="text-[11px] font-medium text-[#8D7A6B]">
                         ({item.amount})
                       </span>
                     )}
@@ -848,57 +847,56 @@ export function RecommendTab({
             {currentPlan.days.map((dayObj, dayIndex) => (
               <div
                 key={dayObj.day}
-                className="bg-white rounded-2xl border border-[#E6ECE9] overflow-hidden"
+                className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] overflow-hidden"
               >
-                <div className="px-4 py-3 bg-[#FAFDFB] border-b border-[#EFF3F1] flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-800">
+                <div className="px-4 py-3 bg-[#FFFDF4] border-b border-[#F4ECE0] flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#4A3B31]">
                     {dayObj.label}
                   </span>
-                  <span className="text-[11px] text-[#7D8C85]">
+                  <span className="text-[11px] font-bold text-[#8D7A6B]">
                     {dayObj.meals.length}끼
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#F1F5F3]">
+                <div className="divide-y divide-[#F4ECE0]">
                   {dayObj.meals.map((slot) => {
                     const isRegenerating = regeneratingSlotId === slot.id;
                     return (
                       <div
                         key={slot.id}
-                        className="p-4 flex items-start sm:items-center justify-between gap-3 hover:bg-[#FAFDFB] transition-colors"
+                        className="p-4 flex items-start sm:items-center justify-between gap-3 hover:bg-[#FFFDF4]/70 transition-colors"
                       >
                         <button
                           type="button"
                           onClick={() => onSelectRecipe(slot.recipe)}
                           className="flex-1 text-left min-w-0 cursor-pointer"
                         >
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[#FFE484] text-[#4A3B31]">
                               {slot.mealType}
                             </span>
-                            <span className="text-xs text-[#73827B] inline-flex items-center gap-1">
+                            <span className="text-xs text-[#8D7A6B] inline-flex items-center gap-1">
                               <Clock className="w-3 h-3" />
                               {slot.recipe.cookTimeMinutes}분 · {slot.recipe.difficulty}
                             </span>
                             {slot.recipe.usedUrgentIngredients.map((u) => (
                               <span
                                 key={u}
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[11px] font-semibold"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFE4DC] text-[#B83B24] text-[11px] font-bold"
                               >
-                                <Flame className="w-3 h-3" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#E05238]" />
                                 {u}
                               </span>
                             ))}
                           </div>
-                          <p className="text-sm sm:text-[15px] font-bold text-[#17201C] mt-1.5 truncate">
+                          <p className="text-sm sm:text-[15px] font-bold text-[#4A3B31] mt-1.5 truncate">
                             {slot.recipe.title}
                           </p>
-                          <p className="text-xs text-[#6A7972] mt-0.5 line-clamp-1">
+                          <p className="text-xs text-[#8D7A6B] mt-0.5 line-clamp-1">
                             {slot.recipe.summary}
                           </p>
                         </button>
 
-                        {/* Individual Meal Regenerate Button */}
                         <button
                           type="button"
                           disabled={isRegenerating || regeneratingSlotId !== null}
@@ -911,10 +909,10 @@ export function RecommendTab({
                             )
                           }
                           title="이 끼니만 다시 추천받기"
-                          className="shrink-0 px-2.5 py-2 rounded-xl border border-[#E2E9E5] bg-white hover:border-emerald-300 hover:bg-emerald-50/40 text-xs font-semibold text-[#4A5952] inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                          className="shrink-0 px-3 py-2 rounded-xl border-[1.5px] border-[#EFE5D4] bg-white hover:border-[#4A3B31] text-xs font-bold text-[#6E5B4E] inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <RefreshCw
-                            className={`w-3.5 h-3.5 ${isRegenerating ? 'animate-spin text-emerald-600' : ''}`}
+                            className={`w-3.5 h-3.5 ${isRegenerating ? 'animate-spin text-[#E07A5F]' : ''}`}
                           />
                           <span className="hidden sm:inline">
                             {isRegenerating ? '교체 중' : '다시 추천'}
@@ -932,11 +930,14 @@ export function RecommendTab({
 
       {/* Initial Empty Guidance */}
       {!loading && !hasResult && (
-        <div className="bg-white rounded-2xl border border-dashed border-[#DCE4E0] py-10 px-5 text-center">
-          <p className="text-sm font-semibold text-[#17201C]">
+        <div className="bg-white rounded-3xl border-[1.5px] border-dashed border-[#DFD2BC] py-10 px-5 text-center space-y-2">
+          <div className="flex justify-center">
+            <FryMascot mood="cooking" size={54} />
+          </div>
+          <p className="text-sm font-bold text-[#4A3B31]">
             위 조건을 확인하고 추천 버튼을 눌러보세요
           </p>
-          <p className="text-xs text-[#6A7972] mt-1">
+          <p className="text-xs text-[#8D7A6B]">
             임박한 재료부터 알뜰하게 소진하는 맞춤 레시피와 식단표를 만들어 드립니다.
           </p>
         </div>

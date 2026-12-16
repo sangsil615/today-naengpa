@@ -3,12 +3,16 @@ import type {
   IngredientCategory,
   RecommendConditions,
   SeasoningItem,
+  StorageZone,
 } from '../types';
 
 export interface QuickIngredientPreset {
   name: string;
   category: IngredientCategory;
+  storage: StorageZone;
 }
+
+export const STORAGE_ZONES: StorageZone[] = ['냉장', '냉동', '실온'];
 
 export const INGREDIENT_CATEGORIES: IngredientCategory[] = [
   '채소',
@@ -21,46 +25,46 @@ export const INGREDIENT_CATEGORIES: IngredientCategory[] = [
 
 export const QUICK_INGREDIENTS: QuickIngredientPreset[] = [
   // 채소
-  { name: '대파', category: '채소' },
-  { name: '양파', category: '채소' },
-  { name: '김치', category: '채소' },
-  { name: '감자', category: '채소' },
-  { name: '당근', category: '채소' },
-  { name: '애호박', category: '채소' },
-  { name: '버섯', category: '채소' },
-  { name: '양배추', category: '채소' },
-  { name: '콩나물', category: '채소' },
-  { name: '청양고추', category: '채소' },
-  { name: '깻잎', category: '채소' },
-  { name: '시금치', category: '채소' },
+  { name: '대파', category: '채소', storage: '냉장' },
+  { name: '양파', category: '채소', storage: '실온' },
+  { name: '김치', category: '채소', storage: '냉장' },
+  { name: '감자', category: '채소', storage: '실온' },
+  { name: '당근', category: '채소', storage: '냉장' },
+  { name: '애호박', category: '채소', storage: '냉장' },
+  { name: '버섯', category: '채소', storage: '냉장' },
+  { name: '양배추', category: '채소', storage: '냉장' },
+  { name: '콩나물', category: '채소', storage: '냉장' },
+  { name: '청양고추', category: '채소', storage: '냉장' },
+  { name: '깻잎', category: '채소', storage: '냉장' },
+  { name: '시금치', category: '채소', storage: '냉장' },
   // 육류·계란
-  { name: '계란', category: '육류·계란' },
-  { name: '돼지고기', category: '육류·계란' },
-  { name: '닭가슴살', category: '육류·계란' },
-  { name: '대패삼겹살', category: '육류·계란' },
-  { name: '소고기', category: '육류·계란' },
-  { name: '베이컨', category: '육류·계란' },
+  { name: '계란', category: '육류·계란', storage: '냉장' },
+  { name: '돼지고기', category: '육류·계란', storage: '냉장' },
+  { name: '닭가슴살', category: '육류·계란', storage: '냉동' },
+  { name: '대패삼겹살', category: '육류·계란', storage: '냉동' },
+  { name: '소고기', category: '육류·계란', storage: '냉장' },
+  { name: '베이컨', category: '육류·계란', storage: '냉장' },
   // 두부·유제품
-  { name: '두부', category: '두부·유제품' },
-  { name: '순두부', category: '두부·유제품' },
-  { name: '우유', category: '두부·유제품' },
-  { name: '치즈', category: '두부·유제품' },
-  { name: '버터', category: '두부·유제품' },
+  { name: '두부', category: '두부·유제품', storage: '냉장' },
+  { name: '순두부', category: '두부·유제품', storage: '냉장' },
+  { name: '우유', category: '두부·유제품', storage: '냉장' },
+  { name: '치즈', category: '두부·유제품', storage: '냉장' },
+  { name: '버터', category: '두부·유제품', storage: '냉장' },
   // 해산물
-  { name: '참치캔', category: '해산물' },
-  { name: '냉동새우', category: '해산물' },
-  { name: '어묵', category: '해산물' },
-  { name: '고등어', category: '해산물' },
-  { name: '오징어', category: '해산물' },
+  { name: '참치캔', category: '해산물', storage: '실온' },
+  { name: '냉동새우', category: '해산물', storage: '냉동' },
+  { name: '어묵', category: '해산물', storage: '냉장' },
+  { name: '고등어', category: '해산물', storage: '냉동' },
+  { name: '오징어', category: '해산물', storage: '냉동' },
   // 면·밥·가공
-  { name: '즉석밥', category: '면·밥·가공' },
-  { name: '스팸', category: '면·밥·가공' },
-  { name: '소시지', category: '면·밥·가공' },
-  { name: '라면', category: '면·밥·가공' },
-  { name: '소면', category: '면·밥·가공' },
-  { name: '파스타면', category: '면·밥·가공' },
-  { name: '식빵', category: '면·밥·가공' },
-  { name: '만두', category: '면·밥·가공' },
+  { name: '즉석밥', category: '면·밥·가공', storage: '실온' },
+  { name: '스팸', category: '면·밥·가공', storage: '실온' },
+  { name: '소시지', category: '면·밥·가공', storage: '냉장' },
+  { name: '라면', category: '면·밥·가공', storage: '실온' },
+  { name: '소면', category: '면·밥·가공', storage: '실온' },
+  { name: '파스타면', category: '면·밥·가공', storage: '실온' },
+  { name: '식빵', category: '면·밥·가공', storage: '실온' },
+  { name: '만두', category: '면·밥·가공', storage: '냉동' },
 ];
 
 export const DEFAULT_SEASONINGS: SeasoningItem[] = [
@@ -92,13 +96,14 @@ export const DEFAULT_CONDITIONS: RecommendConditions = {
 };
 
 export const STARTER_FRIDGE_ITEMS: Omit<FridgeItem, 'id' | 'addedAt'>[] = [
-  { name: '두부', category: '두부·유제품', urgency: 'today', memo: '반 모 남음' },
-  { name: '대파', category: '채소', urgency: 'soon', memo: '1대' },
-  { name: '계란', category: '육류·계란', urgency: 'normal', memo: '6알' },
-  { name: '김치', category: '채소', urgency: 'normal', memo: '묵은지' },
-  { name: '양파', category: '채소', urgency: 'soon', memo: '1개' },
-  { name: '참치캔', category: '해산물', urgency: 'normal', memo: '1캔' },
-  { name: '즉석밥', category: '면·밥·가공', urgency: 'normal', memo: '3개' },
+  { name: '두부', category: '두부·유제품', storage: '냉장', urgency: 'today', memo: '반 모 남음' },
+  { name: '대파', category: '채소', storage: '냉장', urgency: 'soon', memo: '1대' },
+  { name: '양파', category: '채소', storage: '실온', urgency: 'soon', memo: '1개' },
+  { name: '계란', category: '육류·계란', storage: '냉장', urgency: 'normal', memo: '6알' },
+  { name: '김치', category: '채소', storage: '냉장', urgency: 'normal', memo: '묵은지' },
+  { name: '만두', category: '면·밥·가공', storage: '냉동', urgency: 'normal', memo: '1봉' },
+  { name: '참치캔', category: '해산물', storage: '실온', urgency: 'normal', memo: '1캔' },
+  { name: '즉석밥', category: '면·밥·가공', storage: '실온', urgency: 'normal', memo: '3개' },
 ];
 
 export function inferCategory(name: string): IngredientCategory {
@@ -124,4 +129,20 @@ export function inferCategory(name: string): IngredientCategory {
     return '면·밥·가공';
   }
   return '기타';
+}
+
+export function inferStorage(name: string): StorageZone {
+  const normalized = name.trim().toLowerCase();
+  const matched = QUICK_INGREDIENTS.find(
+    (item) => item.name.toLowerCase() === normalized
+  );
+  if (matched) return matched.storage;
+
+  if (/(냉동|만두|대패|닭가슴살|새우|오징어|고등어|아이스|떡)/.test(normalized)) {
+    return '냉동';
+  }
+  if (/(참치|스팸|라면|소면|파스타|즉석밥|식빵|양파|감자|고구마|통조림|카레|짜장|시리얼)/.test(normalized)) {
+    return '실온';
+  }
+  return '냉장';
 }

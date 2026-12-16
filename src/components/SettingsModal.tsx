@@ -44,21 +44,21 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#4A3B31]/40 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="AI 설정 및 Gemini API 키"
-        className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-xl border border-[#E6ECE9] max-h-[90vh] overflow-y-auto animate-slide-up"
+        className="w-full sm:max-w-md bg-[#FFFDF4] rounded-t-3xl sm:rounded-3xl shadow-xl border-[1.5px] border-[#EFE5D4] max-h-[90vh] overflow-y-auto animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#EFF3F1] flex items-center justify-between sticky top-0 bg-white z-10">
+        <div className="px-5 py-4 border-b border-[#EFE5D4] flex items-center justify-between sticky top-0 bg-[#FFFDF4] z-10">
           <div className="flex items-center gap-2">
-            <KeyRound className="w-4.5 h-4.5 text-emerald-600" />
-            <h2 className="text-base font-bold text-[#17201C]">
+            <KeyRound className="w-4.5 h-4.5 text-[#E07A5F]" />
+            <h2 className="text-base font-bold text-[#4A3B31]">
               AI 설정 · Gemini API 키
             </h2>
           </div>
@@ -66,7 +66,7 @@ export function SettingsModal({
             type="button"
             onClick={onClose}
             aria-label="설정 닫기"
-            className="p-1.5 rounded-xl text-[#6A7972] hover:bg-[#F2F5F3] cursor-pointer"
+            className="p-1.5 rounded-xl text-[#8D7A6B] hover:bg-[#F7F1E5] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -78,17 +78,17 @@ export function SettingsModal({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="gemini-api-key"
-                className="text-sm font-semibold text-[#17201C]"
+                className="text-sm font-bold text-[#4A3B31]"
               >
                 개인 Gemini API 키 (BYOK)
               </label>
               {apiKey ? (
-                <span className="text-xs font-semibold text-emerald-600 inline-flex items-center gap-1">
+                <span className="text-xs font-bold text-[#276E4A] inline-flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   저장됨
                 </span>
               ) : (
-                <span className="text-xs font-medium text-amber-600">미설정</span>
+                <span className="text-xs font-bold text-[#8F5F00]">미설정</span>
               )}
             </div>
 
@@ -100,13 +100,13 @@ export function SettingsModal({
                 onChange={(e) => setDraftKey(e.target.value)}
                 placeholder="AIzaSy..."
                 autoComplete="off"
-                className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[#F6F8F7] border border-[#DCE4E0] text-sm text-[#17201C] placeholder:text-[#8A9992] focus:outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-full h-11 pl-3.5 pr-11 rounded-2xl bg-white border-[1.5px] border-[#EFE5D4] text-sm text-[#4A3B31] placeholder:text-[#A89687] focus:outline-none focus:border-[#4A3B31]"
               />
               <button
                 type="button"
                 onClick={() => setShowKey((v) => !v)}
                 aria-label={showKey ? '키 숨기기' : '키 보기'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#6A7972] hover:text-[#17201C] cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#8D7A6B] hover:text-[#4A3B31] cursor-pointer"
               >
                 {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -115,7 +115,7 @@ export function SettingsModal({
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                className="flex-1 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="flex-1 h-10 rounded-2xl bg-[#4A3B31] hover:bg-[#3A2D25] text-[#FFFDF4] text-sm font-bold transition-colors cursor-pointer"
               >
                 {savedNotice ? '저장되었습니다!' : 'API 키 저장'}
               </button>
@@ -126,15 +126,15 @@ export function SettingsModal({
                     setDraftKey('');
                     onSaveApiKey('');
                   }}
-                  className="h-10 px-3.5 rounded-xl border border-[#DCE4E0] text-xs font-semibold text-[#5C6B64] hover:bg-[#F6F8F7] cursor-pointer"
+                  className="h-10 px-3.5 rounded-2xl border-[1.5px] border-[#EFE5D4] bg-white text-xs font-bold text-[#8D7A6B] hover:text-[#B83B24] cursor-pointer"
                 >
                   삭제
                 </button>
               )}
             </div>
 
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-[#F6F8F7] text-xs text-[#5C6B64]">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 p-3 rounded-2xl bg-white border border-[#EFE5D4] text-xs text-[#6E5B4E]">
+              <ShieldCheck className="w-4 h-4 text-[#276E4A] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 입력한 키는 이 기기의 브라우저(localStorage)에만 저장되며, 별도 서버로 전송되지 않고 Google Gemini API 호출에만 직접 사용됩니다.
               </p>
@@ -142,11 +142,11 @@ export function SettingsModal({
           </form>
 
           {/* How to get a free Gemini API key */}
-          <div className="rounded-xl border border-[#E6ECE9] p-4 space-y-2.5">
-            <h3 className="text-xs font-bold text-[#17201C]">
+          <div className="rounded-2xl bg-white border-[1.5px] border-[#EFE5D4] p-4 space-y-2.5">
+            <h3 className="text-xs font-bold text-[#4A3B31]">
               무료 Gemini API 키 1분 발급 방법
             </h3>
-            <ol className="text-xs text-[#5C6B64] space-y-1.5 list-decimal list-inside leading-relaxed">
+            <ol className="text-xs text-[#6E5B4E] space-y-1.5 list-decimal list-inside leading-relaxed">
               <li>아래 버튼을 눌러 Google AI Studio에 구글 계정으로 로그인</li>
               <li>‘Create API key’ 버튼 클릭 후 생성된 키 복사</li>
               <li>위 입력창에 붙여넣고 ‘API 키 저장’ 클릭</li>
@@ -155,7 +155,7 @@ export function SettingsModal({
               href="https://aistudio.google.com/apikey"
               target="_blank"
               rel="noreferrer"
-              className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+              className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#E07A5F] hover:text-[#B83B24]"
             >
               <span>Google AI Studio에서 키 발급받기</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -163,16 +163,16 @@ export function SettingsModal({
           </div>
 
           {/* Data utilities */}
-          <div className="pt-2 border-t border-[#EFF3F1] space-y-2">
+          <div className="pt-2 border-t border-[#EFE5D4] space-y-2">
             <button
               type="button"
               onClick={() => {
                 onLoadStarterFridge();
                 onClose();
               }}
-              className="w-full h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full h-10 px-3.5 rounded-2xl bg-[#FFF6D6] hover:bg-[#FFE484] border border-[#F2DC9B] text-[#4A3B31] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5 text-[#E07A5F]" />
               <span>자취생 기본 냉장고 예시 재료 채우기</span>
             </button>
 
@@ -180,21 +180,21 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="w-full h-10 px-3.5 rounded-xl border border-[#E6ECE9] hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-[#6A7972] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full h-10 px-3.5 rounded-2xl border-[1.5px] border-[#EFE5D4] bg-white hover:bg-[#FFE4DC]/50 hover:border-[#F8C4B4] hover:text-[#B83B24] text-[#8D7A6B] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>로컬 데이터 전체 초기화</span>
               </button>
             ) : (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-rose-700">
+              <div className="p-3 rounded-2xl bg-[#FFE4DC] border border-[#F8C4B4] flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#B83B24]">
                   재료·보관함을 모두 초기화할까요?
                 </span>
                 <div className="flex gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="px-2.5 py-1 rounded-lg bg-white text-xs font-medium text-[#5C6B64] cursor-pointer"
+                    className="px-2.5 py-1 rounded-xl bg-white text-xs font-bold text-[#6E5B4E] cursor-pointer"
                   >
                     취소
                   </button>
@@ -205,7 +205,7 @@ export function SettingsModal({
                       setConfirmReset(false);
                       onClose();
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-xs font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded-xl bg-[#E05238] text-white text-xs font-bold cursor-pointer"
                   >
                     초기화
                   </button>

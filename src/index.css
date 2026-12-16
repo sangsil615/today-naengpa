@@ -1,17 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --color-brand-50: #ECFDF5;
-  --color-brand-100: #D1FAE5;
-  --color-brand-200: #A7F3D0;
-  --color-brand-500: #10B981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-urgent-50: #FFF1F2;
-  --color-urgent-100: #FFE4E6;
-  --color-urgent-500: #F43F5E;
-  --color-urgent-600: #E11D48;
+  --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --color-canvas: #FFFDF4;
+  --color-paper: #FFFFFF;
+  --color-butter: #FFF6D6;
+  --color-yolk: #FFE484;
+  --color-warm-border: #EFE5D4;
+  --color-cocoa: #4A3B31;
+  --color-latte: #8D7A6B;
+  --color-taupe: #A89687;
+  --color-apricot: #E07A5F;
+  --color-urgent-bg: #FFE4DC;
+  --color-urgent-text: #B83B24;
+  --color-soon-bg: #FFF2CC;
+  --color-soon-text: #8F5F00;
+  --color-sage-bg: #E6F6EC;
+  --color-sage-text: #276E4A;
 }
 
 @layer base {
@@ -21,18 +26,16 @@
   }
 
   body {
-    background-color: #F6F8F7;
-    color: #17201C;
+    background-color: #FFFDF4;
+    color: #4A3B31;
     margin: 0;
   }
 }
 
-/* Safe area padding for iOS bottom navigation */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Hide horizontal scrollbar on chip strips while preserving touch scrolling */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -52,6 +55,19 @@
   }
 }
 
+@keyframes floatSoft {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
 .animate-slide-up {
   animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-float-soft {
+  animation: floatSoft 3s ease-in-out infinite;
 }
