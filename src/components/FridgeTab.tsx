@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
   ChevronDown,
   ChevronUp,
   Plus,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -33,6 +34,7 @@ interface BatchDraftItem {
 interface FridgeTabProps {
   items: FridgeItem[];
   seasonings: SeasoningItem[];
+  resetSignal: number;
   onAddItemsBatch: (
     entries: { name: string; storage: StorageZone; urgency: UrgencyLevel; memo?: string }[]
   ) => void;
@@ -40,6 +42,7 @@ interface FridgeTabProps {
   onUpdateStorage: (id: string, storage: StorageZone) => void;
   onUpdateMemo: (id: string, memo: string) => void;
   onRemoveItem: (id: string) => void;
+  onClearAllItems: () => void;
   onToggleSeasoning: (id: string) => void;
   onLoadStarterFridge: () => void;
   onGoRecommend: () => void;
@@ -78,11 +81,13 @@ const URGENCY_META: Record<
 export function FridgeTab({
   items,
   seasonings,
+  resetSignal,
   onAddItemsBatch,
   onUpdateUrgency,
   onUpdateStorage,
   onUpdateMemo,
   onRemoveItem,
+  onClearAllItems,
   onToggleSeasoning,
   onLoadStarterFridge,
   onGoRecommend,
@@ -98,11 +103,23 @@ export function FridgeTab({
   // Fridge inventory filters
   const [zoneFilter, setZoneFilter] = useState<StorageZone | '전체'>('전체');
   const [searchQuery, setSearchQuery] = useState('');
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   // Seasonings & inline memo edit
   const [seasoningOpen, setSeasoningOpen] = useState(false);
   const [editingMemoId, setEditingMemoId] = useState<string | null>(null);
   const [editingMemoText, setEditingMemoText] = useState('');
+
+  useEffect(() => {
+    if (resetSignal > 0) {
+      setBatchQueue([]);
+      setInputName('');
+      setInputMemo('');
+      setSearchQuery('');
+      setZoneFilter('전체');
+      setConfirmClearAll(false);
+    }
+  }, [resetSignal]);
 
   const ownedNameSet = useMemo(
     () => new Set(items.map((i) => i.name.trim().toLowerCase())),
@@ -298,9 +315,10 @@ export function FridgeTab({
             <button
               type="button"
               onClick={() => setBatchQueue([])}
-              className="text-xs font-bold text-[#A89687] hover:text-[#B83B24] cursor-pointer"
+              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFE4DC]/80 hover:bg-[#FFE4DC] text-xs font-bold text-[#B83B24] transition-colors cursor-pointer"
             >
-              선택 비우기
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>선택 전체 취소 ({batchQueue.length})</span>
             </button>
           )}
         </div>
@@ -497,9 +515,44 @@ export function FridgeTab({
             )}
           </div>
           {items.length > 0 && (
-            <span className="text-[11px] font-medium text-[#A89687]">
-              임박 순 자동 정렬 · 보관위치 탭해서 변경
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-medium text-[#A89687] hidden sm:inline">
+                임박 순 자동 정렬 · 보관위치 탭해서 변경
+              </span>
+              {!confirmClearAll ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAll(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border-[1.5px] border-[#EFE5D4] bg-[#FFFDF4] hover:bg-[#FFE4DC]/60 hover:border-[#F8C4B4] text-[11px] font-bold text-[#8D7A6B] hover:text-[#B83B24] transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>전체 비우기</span>
+                </button>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFE4DC] border border-[#F8C4B4]">
+                  <span className="text-[11px] font-bold text-[#B83B24]">
+                    모두 비울까요?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearAll(false)}
+                    className="px-2 py-0.5 rounded-lg bg-white text-[11px] font-bold text-[#6E5B4E] cursor-pointer"
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearAllItems();
+                      setConfirmClearAll(false);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-[#E05238] text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    비우기
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
 

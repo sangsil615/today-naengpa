@@ -129,7 +129,44 @@ export function RecipeDetailModal({
         {!showConsumeStep ? (
           <>
             {/* Sticky Header */}
-            <div className="px-5 py-4 border-b border-[#EFE5D4] flex items-start justify-between gap-3 bg-[#FFF6D6]">
+            <div className="px-5 py-4 border-b border-[#EFE5D4] space-y-2.5 bg-[#FFF6D6]">
+              <div className="flex items-center justify-between sm:hidden">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#6E5B4E] hover:text-[#4A3B31] cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>뒤로가기</span>
+                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onToggleSave(recipe)}
+                    aria-label={isSaved ? '찜 해제' : '레시피 찜하기'}
+                    className={`p-1.5 rounded-xl border-[1.5px] transition-colors cursor-pointer ${
+                      isSaved
+                        ? 'bg-[#FFE484] border-[#E8C55A] text-[#4A3B31]'
+                        : 'bg-white border-[#EFE5D4] text-[#8D7A6B] hover:text-[#4A3B31]'
+                    }`}
+                  >
+                    <Bookmark
+                      className="w-4 h-4"
+                      fill={isSaved ? 'currentColor' : 'none'}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="레시피 닫기"
+                    className="p-1.5 rounded-xl bg-white/80 text-[#8D7A6B] hover:bg-white cursor-pointer"
+                  >
+                    <X className="w-4.5 h-4.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <FryMascot mood="cooking" size={48} className="hidden xs:block sm:block mt-0.5" />
                 <div className="min-w-0">
@@ -161,7 +198,7 @@ export function RecipeDetailModal({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="hidden sm:flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => onToggleSave(recipe)}
@@ -185,6 +222,7 @@ export function RecipeDetailModal({
                 >
                   <X className="w-5 h-5" />
                 </button>
+              </div>
               </div>
             </div>
 

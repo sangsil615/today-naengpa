@@ -13,6 +13,49 @@ function makeId(prefix: string) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const WATER_NAMES = new Set(['물', '생수', '찬물', '온수', '뜨거운물', '미지근한물', '정수']);
+
+const INGREDIENT_ALIAS_GROUPS: string[][] = [
+  ['밥', '찬밥', '공기밥', '즉석밥', '햇반', '쌀', '현미밥', '잡곡밥', '흰밥'],
+  ['계란', '달걀', '유정란', '구운계란'],
+  ['대파', '쪽파', '파'],
+  ['다진마늘', '간마늘'],
+  ['돼지고기', '삼겹살', '대패삼겹살', '앞다리살', '목살', '뒷다리살', '돼지앞다리살'],
+  ['소고기', '차돌박이', '우삼겹', '다진소고기'],
+  ['닭가슴살', '닭고기', '닭다리살'],
+  ['스팸', '통조림햄', '캔햄', '리챔'],
+  ['참치캔', '참치', '통조림참치'],
+  ['냉동새우', '새우', '칵테일새우', '흰다리새우'],
+  ['치즈', '모짜렐라치즈', '슬라이스치즈', '체다치즈', '피자치즈'],
+  ['버섯', '팽이버섯', '새송이버섯', '표고버섯', '느타리버섯', '양송이버섯'],
+  ['김치', '배추김치', '묵은지', '신김치'],
+  ['간장', '진간장', '양조간장', '국간장'],
+];
+
+function normalizeIngredientName(name: string): string {
+  return name.replace(/\s+/g, '').toLowerCase();
+}
+
+function isIngredientMatch(targetRaw: string, ownedRaw: string): boolean {
+  const target = normalizeIngredientName(targetRaw);
+  const owned = normalizeIngredientName(ownedRaw);
+  if (!target || !owned) return false;
+  if (target === owned) return true;
+
+  // Match within known alias groups (e.g., 즉석밥 <-> 밥, 계란 <-> 달걀)
+  for (const group of INGREDIENT_ALIAS_GROUPS) {
+    if (group.includes(target) && group.includes(owned)) {
+      return true;
+    }
+  }
+
+  // Only allow target containing owned (e.g. owned '대파' matches '다진 대파', owned '간장' matches '진간장')
+  // Never match owned containing shorter target (avoids '고추장' matching '고추' or '김치' matching '김')
+  if (owned.length >= 2 && target.includes(owned)) return true;
+
+  return false;
+}
+
 export function classifyIngredients(
   rawIngredients: { name: string; amount: string }[],
   fridge: FridgeItem[],
@@ -29,24 +72,24 @@ export function classifyIngredients(
   const seasoningNames = seasonings.filter((s) => s.owned).map((s) => s.name.trim());
 
   const matchesList = (target: string, list: string[]) =>
-    list.some((item) => item && (target.includes(item) || item.includes(target)));
+    list.some((item) => isIngredientMatch(target, item));
 
   const usedUrgentSet = new Set<string>();
   const missingSet = new Set<string>();
 
   const ingredients: RecipeIngredient[] = rawIngredients.map((ing) => {
     const clean = ing.name.trim();
+    const norm = normalizeIngredientName(clean);
+
     if (matchesList(clean, urgentNames)) {
-      const matchedName = urgentNames.find(
-        (u) => clean.includes(u) || u.includes(clean)
-      );
+      const matchedName = urgentNames.find((u) => isIngredientMatch(clean, u));
       if (matchedName) usedUrgentSet.add(matchedName);
       return { ...ing, status: 'urgent' };
     }
     if (matchesList(clean, ownedNames)) {
       return { ...ing, status: 'owned' };
     }
-    if (matchesList(clean, seasoningNames) || clean === '물' || clean === '밥' || clean === '찬밥') {
+    if (matchesList(clean, seasoningNames) || WATER_NAMES.has(norm)) {
       return { ...ing, status: 'seasoning' };
     }
     missingSet.add(clean);

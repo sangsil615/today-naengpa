@@ -19,16 +19,16 @@
   - `npm run build` — TypeScript 타입 체크(`tsc -b`) + Vite 프로덕션 빌드 (커밋 전 통과 확인 권장)
 
 ## 디렉터리 구조
-- `src/App.tsx` — 전체 앱 상태 및 3탭/2모달 조율
-- `src/components/Layout.tsx` — 반응형 헤더(데스크톱) / 하단 3탭 바(모바일)
-- `src/components/FridgeTab.tsx` — TAB 01 내 냉장고 (후라이 배너, Batch 빠른 추가, 보관위치 필터/검색, 임박 정렬, 기본 양념 14종)
-- `src/components/RecommendTab.tsx` — TAB 02 AI 추천 (냉파 식단 짜기 / 단품 레시피 3종, 완전 냉파/장보기 토글, 개별 끼니 다시 추천)
+- `src/App.tsx` — 전체 앱 상태, 최초 API 키 저장 시 냉장고 초기화, 모바일 뒤로가기 히스토리 연동
+- `src/components/Layout.tsx` — 반응형 헤더(모바일 뒤로가기 버튼 포함) / 하단 3탭 바(모바일)
+- `src/components/FridgeTab.tsx` — TAB 01 내 냉장고 (후라이 배너, Batch 빠른 추가/선택 전체 취소, 내 냉장고 전체 비우기, 보관위치 필터/검색, 임박 정렬, 기본 양념 14종)
+- `src/components/RecommendTab.tsx` — TAB 02 AI 추천 (냉파 식단 짜기 / 단품 레시피 전용 재료 선택 + 냉장고 불러오기, 56px 메인 CTA, 완전 냉파/장보기 토글, 개별 끼니 다시 추천)
 - `src/components/SavedTab.tsx` — TAB 03 보관함 (저장한 식단표 + 장보기 체크 영속화, 찜한 레시피)
 - `src/components/RecipeDetailModal.tsx` — 레시피 상세 + `요리 완료하고 재료 털기` 소진 확인 시트
 - `src/components/SettingsModal.tsx` — 개인 Gemini API 키(BYOK) 설정, 예시 채우기, 데이터 초기화
 - `src/components/FryMascot.tsx` — 브랜드 마스코트 '후라이' (`sunny` / `urgent` / `cooking` / `celebrate`)
-- `src/services/gemini.ts` — `@google/genai` Interactions API 연동 + 503/429 3단계 자동 폴백(`gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`) + 클라이언트 재료 재매칭
-- `src/data/presets.ts`, `src/data/demoData.ts` — 자주 쓰는 36종 재료 칩, 양념 14종, 샘플 체험 데이터
+- `src/services/gemini.ts` — `@google/genai` Interactions API 연동 + 503/429 3단계 자동 폴백(`gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`) + 완전 냉파 누락 재료(밥 등) 검증·자동 재요청 가드
+- `src/data/presets.ts`, `src/data/demoData.ts` — 자주 쓰는 36종 재료 칩, 양념 14종, 재료 매칭(`classifyIngredients`)
 - `src/hooks/useLocalStorage.ts`, `src/types/index.ts` — 로컬 스토리지 훅 및 타입 정의
 
 ## 핵심 디자인·기획 규칙 (수정 시 유지)

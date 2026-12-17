@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FridgeTab } from './components/FridgeTab';
 import { Layout } from './components/Layout';
 import { RecipeDetailModal } from './components/RecipeDetailModal';
@@ -20,20 +20,29 @@ import type {
   MealPlan,
   Recipe,
   RecommendConditions,
+  RecommendMode,
   SeasoningItem,
   StorageZone,
   UrgencyLevel,
 } from './types';
+
+interface NavEntry {
+  tab: AppTab;
+  recommendMode: RecommendMode;
+}
 
 function createItemId() {
   return `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('fridge');
+  const [navStack, setNavStack] = useState<NavEntry[]>([
+    { tab: 'fridge', recommendMode: 'mealplan' },
+  ]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [fridgeResetSignal, setFridgeResetSignal] = useState(0);
 
   // Persisted LocalStorage State
   const [fridge, setFridge] = useLocalStorage<FridgeItem[]>('naengpa_v1_fridge', []);
@@ -55,9 +64,128 @@ export default function App() {
   );
   const [apiKey, setApiKey] = useLocalStorage<string>('naengpa_v1_gemini_key', '');
 
-  // Session Recommendation Results
+  // Session Recommendation Results & Independent Single-Recipe Ingredients
   const [singleRecipes, setSingleRecipes] = useState<Recipe[]>([]);
+  const [singleIngredients, setSingleIngredients] = useState<string[]>([]);
   const [currentPlan, setCurrentPlan] = useState<MealPlan | null>(null);
+
+  // Browser history sync refs for mobile Back button & gesture support
+  const historyDepthRef = useRef(0);
+  const ignoreNextPopRef = useRef(false);
+
+  const currentNav = navStack[navStack.length - 1] ?? {
+    tab: 'fridge' as AppTab,
+    recommendMode: 'mealplan' as RecommendMode,
+  };
+  const activeTab = currentNav.tab;
+  const recommendMode = currentNav.recommendMode;
+
+  const pushBrowserHistory = useCallback(() => {
+    try {
+      window.history.pushState({ naengpa: true, ts: Date.now() }, '');
+      historyDepthRef.current += 1;
+    } catch {
+      // Ignore history errors in restricted frames
+    }
+  }, []);
+
+  const popBrowserHistorySilently = useCallback(() => {
+    if (historyDepthRef.current > 0) {
+      historyDepthRef.current -= 1;
+      ignoreNextPopRef.current = true;
+      try {
+        window.history.back();
+      } catch {
+        ignoreNextPopRef.current = false;
+      }
+    }
+  }, []);
+
+  const navigateTo = useCallback(
+    (nextTab: AppTab, nextRecommendMode?: RecommendMode) => {
+      setNavStack((prev) => {
+        const cur = prev[prev.length - 1];
+        const targetMode = nextRecommendMode ?? cur.recommendMode;
+        if (cur.tab === nextTab && cur.recommendMode === targetMode) {
+          return prev;
+        }
+        pushBrowserHistory();
+        return [...prev.slice(-19), { tab: nextTab, recommendMode: targetMode }];
+      });
+    },
+    [pushBrowserHistory]
+  );
+
+  const handleOpenSettings = useCallback(() => {
+    setSettingsOpen((wasOpen) => {
+      if (!wasOpen) pushBrowserHistory();
+      return true;
+    });
+  }, [pushBrowserHistory]);
+
+  const handleCloseSettings = useCallback(() => {
+    setSettingsOpen((wasOpen) => {
+      if (wasOpen) popBrowserHistorySilently();
+      return false;
+    });
+  }, [popBrowserHistorySilently]);
+
+  const handleSelectRecipe = useCallback(
+    (recipe: Recipe) => {
+      setSelectedRecipe((prev) => {
+        if (!prev) pushBrowserHistory();
+        return recipe;
+      });
+    },
+    [pushBrowserHistory]
+  );
+
+  const handleCloseRecipe = useCallback(() => {
+    setSelectedRecipe((prev) => {
+      if (prev) popBrowserHistorySilently();
+      return null;
+    });
+  }, [popBrowserHistorySilently]);
+
+  const stepBackInternal = useCallback(() => {
+    if (settingsOpen) {
+      setSettingsOpen(false);
+      return;
+    }
+    if (selectedRecipe) {
+      setSelectedRecipe(null);
+      return;
+    }
+    setNavStack((prev) => {
+      if (prev.length > 1) {
+        return prev.slice(0, -1);
+      }
+      if (prev[0].tab !== 'fridge') {
+        return [{ tab: 'fridge', recommendMode: prev[0].recommendMode }];
+      }
+      return prev;
+    });
+  }, [settingsOpen, selectedRecipe]);
+
+  const handleGoBack = useCallback(() => {
+    stepBackInternal();
+    popBrowserHistorySilently();
+  }, [stepBackInternal, popBrowserHistorySilently]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false;
+        return;
+      }
+      historyDepthRef.current = Math.max(0, historyDepthRef.current - 1);
+      stepBackInternal();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [stepBackInternal]);
+
+  const canGoBack = navStack.length > 1 || activeTab !== 'fridge';
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -70,6 +198,22 @@ export default function App() {
     () => fridge.filter((i) => i.urgency === 'today' || i.urgency === 'soon').length,
     [fridge]
   );
+
+  // First-time API Key Save -> Reset Fridge & Previous Selections
+  const handleSaveApiKey = (nextKey: string) => {
+    const cleaned = nextKey.trim();
+    const isInitialSave = !apiKey.trim() && Boolean(cleaned);
+    setApiKey(cleaned);
+
+    if (isInitialSave) {
+      setFridge([]);
+      setSingleIngredients([]);
+      setSingleRecipes([]);
+      setCurrentPlan(null);
+      setFridgeResetSignal((v) => v + 1);
+      showToast('API 키 저장 완료! 냉장고 재료가 초기 상태로 준비되었어요.');
+    }
+  };
 
   // Batch Fridge Addition
   const handleAddItemsBatch = (
@@ -127,6 +271,11 @@ export default function App() {
 
   const handleRemoveItem = (id: string) => {
     setFridge((prev) => prev.filter((i) => i.id !== id));
+  };
+
+  const handleClearAllFridge = () => {
+    setFridge([]);
+    showToast('내 냉장고 재료를 모두 비웠어요.');
   };
 
   const handleToggleSeasoning = (id: string) => {
@@ -237,45 +386,55 @@ export default function App() {
     setSavedPlans([]);
     setSavedRecipes([]);
     setSingleRecipes([]);
+    setSingleIngredients([]);
     setCurrentPlan(null);
+    setFridgeResetSignal((v) => v + 1);
     showToast('로컬 데이터를 초기화했어요.');
   };
 
   return (
     <Layout
       activeTab={activeTab}
-      onChangeTab={setActiveTab}
+      onChangeTab={(tab) => navigateTo(tab)}
+      canGoBack={canGoBack}
+      onGoBack={handleGoBack}
       urgentCount={urgentCount}
       savedCount={savedPlans.length + savedRecipes.length}
       hasApiKey={Boolean(apiKey.trim())}
-      onOpenSettings={() => setSettingsOpen(true)}
+      onOpenSettings={handleOpenSettings}
       toastMessage={toastMessage}
     >
       {activeTab === 'fridge' && (
         <FridgeTab
           items={fridge}
           seasonings={seasonings}
+          resetSignal={fridgeResetSignal}
           onAddItemsBatch={handleAddItemsBatch}
           onUpdateUrgency={handleUpdateUrgency}
           onUpdateStorage={handleUpdateStorage}
           onUpdateMemo={handleUpdateMemo}
           onRemoveItem={handleRemoveItem}
+          onClearAllItems={handleClearAllFridge}
           onToggleSeasoning={handleToggleSeasoning}
           onLoadStarterFridge={handleLoadStarterFridge}
-          onGoRecommend={() => setActiveTab('recommend')}
+          onGoRecommend={() => navigateTo('recommend')}
         />
       )}
 
       {activeTab === 'recommend' && (
         <RecommendTab
+          mode={recommendMode}
+          onChangeMode={(nextMode) => navigateTo('recommend', nextMode)}
           fridge={fridge}
           seasonings={seasonings}
+          singleIngredients={singleIngredients}
+          onChangeSingleIngredients={setSingleIngredients}
           conditions={conditions}
           onChangeConditions={setConditions}
           apiKey={apiKey}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onGoFridge={() => setActiveTab('fridge')}
-          onSelectRecipe={setSelectedRecipe}
+          onOpenSettings={handleOpenSettings}
+          onGoFridge={() => navigateTo('fridge')}
+          onSelectRecipe={handleSelectRecipe}
           isRecipeSaved={isRecipeSaved}
           onToggleSaveRecipe={handleToggleSaveRecipe}
           isPlanSaved={isPlanSaved}
@@ -291,13 +450,13 @@ export default function App() {
         <SavedTab
           savedPlans={savedPlans}
           savedRecipes={savedRecipes}
-          onSelectRecipe={setSelectedRecipe}
+          onSelectRecipe={handleSelectRecipe}
           onDeletePlan={handleDeletePlan}
           onDeleteRecipe={(id) =>
             setSavedRecipes((prev) => prev.filter((r) => r.id !== id))
           }
           onTogglePlanShoppingItem={handleTogglePlanShoppingItem}
-          onGoRecommend={() => setActiveTab('recommend')}
+          onGoRecommend={() => navigateTo('recommend')}
         />
       )}
 
@@ -307,16 +466,16 @@ export default function App() {
         isSaved={selectedRecipe ? isRecipeSaved(selectedRecipe.id) : false}
         onToggleSave={handleToggleSaveRecipe}
         onCompleteCooking={handleCompleteCooking}
-        onClose={() => setSelectedRecipe(null)}
+        onClose={handleCloseRecipe}
       />
 
       <SettingsModal
         isOpen={settingsOpen}
         apiKey={apiKey}
-        onSaveApiKey={setApiKey}
+        onSaveApiKey={handleSaveApiKey}
         onLoadStarterFridge={handleLoadStarterFridge}
         onResetAllData={handleResetAllData}
-        onClose={() => setSettingsOpen(false)}
+        onClose={handleCloseSettings}
       />
     </Layout>
   );

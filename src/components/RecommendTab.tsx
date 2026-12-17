@@ -12,6 +12,8 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Refrigerator,
+  RotateCcw,
   ShoppingBasket,
   SlidersHorizontal,
   Sparkles,
@@ -19,10 +21,11 @@ import {
   X,
 } from 'lucide-react';
 import {
-  buildDemoMealPlan,
-  buildDemoRecipes,
-  buildDemoReplacementMeal,
-} from '../data/demoData';
+  INGREDIENT_CATEGORIES,
+  QUICK_INGREDIENTS,
+  inferCategory,
+  inferStorage,
+} from '../data/presets';
 import {
   generateMealPlan,
   generateSingleRecipes,
@@ -32,6 +35,7 @@ import type {
   CookingTimeOption,
   DifficultyOption,
   FridgeItem,
+  IngredientCategory,
   MealPlan,
   MealType,
   Recipe,
@@ -42,8 +46,12 @@ import type {
 import { FryMascot } from './FryMascot';
 
 interface RecommendTabProps {
+  mode: RecommendMode;
+  onChangeMode: (mode: RecommendMode) => void;
   fridge: FridgeItem[];
   seasonings: SeasoningItem[];
+  singleIngredients: string[];
+  onChangeSingleIngredients: (items: string[]) => void;
   conditions: RecommendConditions;
   onChangeConditions: (next: RecommendConditions) => void;
   apiKey: string;
@@ -66,8 +74,12 @@ const TIME_OPTIONS: CookingTimeOption[] = ['15분', '30분', '상관없음'];
 const DIFFICULTY_OPTIONS: DifficultyOption[] = ['초보', '보통'];
 
 export function RecommendTab({
+  mode,
+  onChangeMode,
   fridge,
   seasonings,
+  singleIngredients,
+  onChangeSingleIngredients,
   conditions,
   onChangeConditions,
   apiKey,
@@ -83,18 +95,65 @@ export function RecommendTab({
   currentPlan,
   onSetCurrentPlan,
 }: RecommendTabProps) {
-  const [mode, setMode] = useState<RecommendMode>('mealplan');
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [excludeInput, setExcludeInput] = useState('');
+  const [singleInput, setSingleInput] = useState('');
+  const [singleChipCategory, setSingleChipCategory] = useState<
+    IngredientCategory | '전체'
+  >('전체');
   const [loading, setLoading] = useState(false);
   const [regeneratingSlotId, setRegeneratingSlotId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isDemoResult, setIsDemoResult] = useState(false);
 
   const urgentCount = useMemo(
     () => fridge.filter((i) => i.urgency === 'today' || i.urgency === 'soon').length,
     [fridge]
   );
+
+  const singleSelectedSet = useMemo(
+    () => new Set(singleIngredients.map((n) => n.trim().toLowerCase())),
+    [singleIngredients]
+  );
+
+  const filteredSingleChips = useMemo(() => {
+    if (singleChipCategory === '전체') return QUICK_INGREDIENTS;
+    return QUICK_INGREDIENTS.filter((c) => c.category === singleChipCategory);
+  }, [singleChipCategory]);
+
+  const handleToggleSingleChip = (name: string) => {
+    const lower = name.trim().toLowerCase();
+    if (singleSelectedSet.has(lower)) {
+      onChangeSingleIngredients(
+        singleIngredients.filter((n) => n.trim().toLowerCase() !== lower)
+      );
+    } else {
+      onChangeSingleIngredients([...singleIngredients, name.trim()]);
+    }
+  };
+
+  const handleAddSingleInput = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const trimmed = singleInput.trim();
+    if (!trimmed) return;
+    if (!singleSelectedSet.has(trimmed.toLowerCase())) {
+      onChangeSingleIngredients([...singleIngredients, trimmed]);
+    }
+    setSingleInput('');
+  };
+
+  const handleImportFromFridge = () => {
+    if (fridge.length === 0) return;
+    const merged = [...singleIngredients];
+    const seen = new Set(merged.map((n) => n.trim().toLowerCase()));
+    for (const item of fridge) {
+      const clean = item.name.trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        merged.push(clean);
+      }
+    }
+    onChangeSingleIngredients(merged);
+  };
 
   const toggleMeal = (meal: MealType) => {
     const exists = conditions.meals.includes(meal);
@@ -124,42 +183,51 @@ export function RecommendTab({
     });
   };
 
-  const handleGenerate = async (useDemo = false) => {
-    if (fridge.length === 0 && !useDemo) {
+  const handleGenerate = async () => {
+    if (!apiKey.trim()) {
+      setError('AI 추천을 사용하려면 먼저 우측 상단 설정에서 Gemini API 키를 입력해 주세요.');
+      return;
+    }
+
+    if (mode === 'mealplan' && fridge.length === 0) {
       setError('먼저 [내 냉장고] 탭에서 보유 중인 식재료를 1개 이상 추가해 주세요.');
+      return;
+    }
+
+    const effectiveSingleNames = [...singleIngredients];
+    if (
+      mode === 'recipe' &&
+      singleInput.trim() &&
+      !singleSelectedSet.has(singleInput.trim().toLowerCase())
+    ) {
+      effectiveSingleNames.push(singleInput.trim());
+      onChangeSingleIngredients(effectiveSingleNames);
+      setSingleInput('');
+    }
+
+    if (mode === 'recipe' && effectiveSingleNames.length === 0) {
+      setError('단품 레시피에 사용할 재료를 1개 이상 선택하거나 직접 입력해 주세요.');
       return;
     }
 
     setError(null);
     setLoading(true);
-    setIsDemoResult(useDemo);
 
     try {
-      if (useDemo) {
-        await new Promise((r) => setTimeout(r, 450));
-        if (mode === 'recipe') {
-          const demoRecipes = buildDemoRecipes(fridge, seasonings, conditions);
-          onSetSingleRecipes(demoRecipes);
-        } else {
-          const demoPlan = buildDemoMealPlan(fridge, seasonings, conditions);
-          onSetCurrentPlan(demoPlan);
-        }
-        setFiltersOpen(false);
-        return;
-      }
-
-      if (!apiKey.trim()) {
-        setError('AI 추천을 사용하려면 Gemini API 키를 설정하거나 샘플 체험을 눌러보세요.');
-        return;
-      }
-
       if (mode === 'recipe') {
-        const recipes = await generateSingleRecipes(
-          apiKey,
-          fridge,
-          seasonings,
-          conditions
-        );
+        const now = Date.now();
+        const customItems: FridgeItem[] = effectiveSingleNames.map((name, idx) => ({
+          id: `single_${now}_${idx}`,
+          name,
+          category: inferCategory(name),
+          storage: inferStorage(name),
+          urgency: 'normal',
+          addedAt: now - idx,
+        }));
+        const recipes = await generateSingleRecipes(apiKey, customItems, seasonings, {
+          ...conditions,
+          prioritizeUrgent: false,
+        });
         onSetSingleRecipes(recipes);
       } else {
         const plan = await generateMealPlan(apiKey, fridge, seasonings, conditions);
@@ -180,32 +248,28 @@ export function RecommendTab({
     currentTitle: string
   ) => {
     if (!currentPlan) return;
+    if (!apiKey.trim()) {
+      setError('끼니를 교체하려면 먼저 Gemini API 키를 설정해 주세요.');
+      return;
+    }
     setError(null);
     setRegeneratingSlotId(slotId);
 
     try {
-      let replacement: Recipe;
-      if (isDemoResult || !apiKey.trim()) {
-        await new Promise((r) => setTimeout(r, 350));
-        replacement = buildDemoReplacementMeal(
-          currentTitle,
-          fridge,
-          seasonings,
-          conditions
-        );
-      } else {
-        const allTitles = currentPlan.days.flatMap((d) =>
-          d.meals.map((m) => m.recipe.title)
-        );
-        replacement = await regenerateSingleMeal(
-          apiKey,
-          fridge,
-          seasonings,
-          conditions,
-          mealType,
-          allTitles
-        );
+      const allTitles = currentPlan.days.flatMap((d) =>
+        d.meals.map((m) => m.recipe.title)
+      );
+      if (!allTitles.includes(currentTitle)) {
+        allTitles.push(currentTitle);
       }
+      const replacement = await regenerateSingleMeal(
+        apiKey,
+        fridge,
+        seasonings,
+        conditions,
+        mealType,
+        allTitles
+      );
 
       const updatedDays = currentPlan.days.map((d, idx) => {
         if (idx !== dayIndex) return d;
@@ -247,7 +311,10 @@ export function RecommendTab({
       <div className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] p-1.5 grid grid-cols-2 gap-1.5">
         <button
           type="button"
-          onClick={() => setMode('mealplan')}
+          onClick={() => {
+            setError(null);
+            onChangeMode('mealplan');
+          }}
           className={`h-11 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
             mode === 'mealplan'
               ? 'bg-[#FFE484] text-[#4A3B31] shadow-2xs'
@@ -259,7 +326,10 @@ export function RecommendTab({
         </button>
         <button
           type="button"
-          onClick={() => setMode('recipe')}
+          onClick={() => {
+            setError(null);
+            onChangeMode('recipe');
+          }}
           className={`h-11 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
             mode === 'recipe'
               ? 'bg-[#FFE484] text-[#4A3B31] shadow-2xs'
@@ -271,29 +341,173 @@ export function RecommendTab({
         </button>
       </div>
 
-      {/* Compact Fridge Context Bar */}
-      <div className="bg-white rounded-2xl border-[1.5px] border-[#EFE5D4] px-4 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-wrap text-xs sm:text-sm">
-          <span className="font-bold text-[#4A3B31]">
-            내 냉장고 {fridge.length}개
-          </span>
-          {urgentCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFE4DC] text-[#B83B24] text-xs font-bold">
-              임박 {urgentCount}개
+      {/* Mode-specific Ingredient Source */}
+      {mode === 'mealplan' ? (
+        /* Compact Fridge Context Bar (Meal Plan Mode) */
+        <div className="bg-white rounded-2xl border-[1.5px] border-[#EFE5D4] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap text-xs sm:text-sm">
+            <span className="font-bold text-[#4A3B31]">
+              내 냉장고 {fridge.length}개
             </span>
-          )}
-          <span className="text-[#8D7A6B] text-xs hidden sm:inline">
-            · 기본 양념 {seasonings.filter((s) => s.owned).length}종 보유
-          </span>
+            {urgentCount > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFE4DC] text-[#B83B24] text-xs font-bold">
+                임박 {urgentCount}개
+              </span>
+            )}
+            <span className="text-[#8D7A6B] text-xs hidden sm:inline">
+              · 기본 양념 {seasonings.filter((s) => s.owned).length}종 보유
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onGoFridge}
+            className="text-xs font-bold text-[#E07A5F] hover:text-[#B83B24] shrink-0 cursor-pointer"
+          >
+            재료 수정
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onGoFridge}
-          className="text-xs font-bold text-[#E07A5F] hover:text-[#B83B24] shrink-0 cursor-pointer"
-        >
-          재료 수정
-        </button>
-      </div>
+      ) : (
+        /* Independent Single-Recipe Ingredient Picker */
+        <section className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-[15px] font-bold text-[#4A3B31]">
+                  단품 레시피 재료 선택
+                </h2>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FFF6D6] text-[#8F5F00]">
+                  {singleIngredients.length}개 선택
+                </span>
+              </div>
+              <p className="text-xs text-[#8D7A6B] mt-0.5">
+                내 냉장고와 별개로 지금 쓰고 싶은 재료만 골라 추천받을 수 있어요.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {fridge.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleImportFromFridge}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFF6D6] hover:bg-[#FFE484] border border-[#F2DC9B] text-xs font-bold text-[#4A3B31] transition-colors cursor-pointer"
+                >
+                  <Refrigerator className="w-3.5 h-3.5 text-[#E07A5F]" />
+                  <span>내 냉장고에서 불러오기</span>
+                </button>
+              )}
+              {singleIngredients.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChangeSingleIngredients([])}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFE4DC]/80 hover:bg-[#FFE4DC] text-xs font-bold text-[#B83B24] transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>선택 취소</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Direct Ingredient Input */}
+          <form onSubmit={handleAddSingleInput} className="flex gap-2">
+            <input
+              type="text"
+              value={singleInput}
+              onChange={(e) => setSingleInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                }
+              }}
+              placeholder="재료 직접 입력 (예: 닭가슴살, 버섯)"
+              className="flex-1 min-w-0 h-10 px-3.5 rounded-2xl bg-[#FFFDF4] border-[1.5px] border-[#EFE5D4] text-xs sm:text-sm text-[#4A3B31] placeholder:text-[#A89687] focus:outline-none focus:border-[#4A3B31] focus:bg-white transition-colors"
+            />
+            <button
+              type="submit"
+              disabled={!singleInput.trim()}
+              className="h-10 px-3.5 rounded-2xl bg-[#F7F1E5] hover:bg-[#EFE5D4] disabled:opacity-45 text-[#4A3B31] text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>추가</span>
+            </button>
+          </form>
+
+          {/* Category Filter + Quick Select Text Chips */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {(['전체', ...INGREDIENT_CATEGORIES.filter((c) => c !== '기타')] as const).map(
+                (cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSingleChipCategory(cat)}
+                    className={`shrink-0 px-3 py-1 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                      singleChipCategory === cat
+                        ? 'bg-[#FFE484] text-[#4A3B31]'
+                        : 'text-[#8D7A6B] hover:bg-[#F7F1E5]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                )
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {filteredSingleChips.map((chip) => {
+                const selected = singleSelectedSet.has(chip.name.toLowerCase());
+                return (
+                  <button
+                    key={chip.name}
+                    type="button"
+                    onClick={() => handleToggleSingleChip(chip.name)}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border-[1.5px] transition-all cursor-pointer ${
+                      selected
+                        ? 'bg-[#4A3B31] border-[#4A3B31] text-[#FFFDF4]'
+                        : 'bg-[#FFFDF4] border-[#EFE5D4] text-[#4A3B31] hover:border-[#4A3B31]/40'
+                    }`}
+                  >
+                    {selected ? (
+                      <Check className="w-3 h-3" strokeWidth={2.8} />
+                    ) : (
+                      <Plus className="w-3 h-3 opacity-60" />
+                    )}
+                    <span>{chip.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Selected Ingredients Summary */}
+          {singleIngredients.length > 0 && (
+            <div className="p-3 rounded-2xl bg-[#FFFDF4] border-[1.5px] border-[#EFE5D4] space-y-2">
+              <p className="text-[11px] font-bold text-[#8D7A6B]">
+                선택한 재료 ({singleIngredients.length}개 · 기본 양념{' '}
+                {seasonings.filter((s) => s.owned).length}종 함께 반영)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {singleIngredients.map((name) => (
+                  <span
+                    key={name}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-[#EFE5D4] text-xs font-bold text-[#4A3B31]"
+                  >
+                    <span>{name}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSingleChip(name)}
+                      aria-label={`${name} 선택 해제`}
+                      className="text-[#A89687] hover:text-[#B83B24] cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Conditions Card */}
       <section className="bg-white rounded-3xl border-[1.5px] border-[#EFE5D4] overflow-hidden">
@@ -500,41 +714,47 @@ export function RecommendTab({
             </div>
 
             {/* Smart Toggles */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() =>
-                  onChangeConditions({
-                    ...conditions,
-                    prioritizeUrgent: !conditions.prioritizeUrgent,
-                  })
-                }
-                className={`p-3 rounded-2xl border-[1.5px] text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
-                  conditions.prioritizeUrgent
-                    ? 'bg-[#E6F6EC] border-[#BFE5CD]'
-                    : 'bg-[#FFFDF4] border-[#EFE5D4]'
-                }`}
-              >
-                <div>
-                  <p className="text-xs font-bold text-[#4A3B31]">
-                    임박 · 남은 재료 소진 우선
-                  </p>
-                  <p className="text-[11px] text-[#8D7A6B] mt-0.5">
-                    유통기한 임박 재료부터 먼저 활용
-                  </p>
-                </div>
-                <div
-                  className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                    conditions.prioritizeUrgent ? 'bg-[#3AA86E]' : 'bg-[#D6C7B2]'
+            <div
+              className={`grid grid-cols-1 ${
+                mode === 'mealplan' ? 'sm:grid-cols-2' : ''
+              } gap-2.5 pt-1`}
+            >
+              {mode === 'mealplan' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeConditions({
+                      ...conditions,
+                      prioritizeUrgent: !conditions.prioritizeUrgent,
+                    })
+                  }
+                  className={`p-3 rounded-2xl border-[1.5px] text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                    conditions.prioritizeUrgent
+                      ? 'bg-[#E6F6EC] border-[#BFE5CD]'
+                      : 'bg-[#FFFDF4] border-[#EFE5D4]'
                   }`}
                 >
+                  <div>
+                    <p className="text-xs font-bold text-[#4A3B31]">
+                      임박 · 남은 재료 소진 우선
+                    </p>
+                    <p className="text-[11px] text-[#8D7A6B] mt-0.5">
+                      유통기한 임박 재료부터 먼저 활용
+                    </p>
+                  </div>
                   <div
-                    className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                      conditions.prioritizeUrgent ? 'translate-x-4' : 'translate-x-0'
+                    className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                      conditions.prioritizeUrgent ? 'bg-[#3AA86E]' : 'bg-[#D6C7B2]'
                     }`}
-                  />
-                </div>
-              </button>
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                        conditions.prioritizeUrgent ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </div>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -557,7 +777,7 @@ export function RecommendTab({
                   <p className="text-[11px] text-[#8D7A6B] mt-0.5">
                     {conditions.allowMissing
                       ? 'ON · 장보기 체크리스트 자동 생성'
-                      : 'OFF · 보유 재료 100% 완전 냉파'}
+                      : 'OFF · 선택한 재료만 100% 사용'}
                   </p>
                 </div>
                 <div
@@ -584,7 +804,7 @@ export function RecommendTab({
             <div className="flex items-start gap-2.5">
               <KeyRound className="w-4 h-4 text-[#8F5F00] shrink-0 mt-0.5" />
               <p className="text-xs text-[#6E5B4E] leading-relaxed">
-                <strong className="text-[#4A3B31]">Gemini API 키가 아직 설정되지 않았어요.</strong> 개인 무료 키를 입력하거나, 아래 <strong className="text-[#4A3B31]">샘플 체험</strong>으로 먼저 둘러보세요.
+                <strong className="text-[#4A3B31]">Gemini API 키가 아직 설정되지 않았어요.</strong> 무료 개인 키를 입력하면 바로 AI 맞춤 추천을 받을 수 있어요.
               </p>
             </div>
             <button
@@ -597,44 +817,28 @@ export function RecommendTab({
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-2">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleGenerate(false)}
-            className="flex-1 h-12 px-5 rounded-2xl bg-[#4A3B31] hover:bg-[#3A2D25] disabled:opacity-60 text-[#FFFDF4] text-sm font-bold shadow-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-wait"
-          >
-            {loading && !isDemoResult ? (
-              <>
-                <Loader2 className="w-4.5 h-4.5 animate-spin text-[#FFE484]" />
-                <span>후라이가 냉파 조합을 짜는 중...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4.5 h-4.5 text-[#FFE484]" />
-                <span>
-                  {mode === 'mealplan'
-                    ? `AI로 ${conditions.days}일 냉파 식단 짜기`
-                    : 'AI로 오늘의 레시피 추천받기'}
-                </span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleGenerate(true)}
-            className="h-12 px-4 rounded-2xl bg-[#FFF6D6] hover:bg-[#FFE484] border-[1.5px] border-[#F2DC9B] text-xs font-bold text-[#4A3B31] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            {loading && isDemoResult ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Sparkles className="w-3.5 h-3.5 text-[#E07A5F]" />
-            )}
-            <span>샘플 체험</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={handleGenerate}
+          className="w-full h-14 px-5 rounded-2xl bg-[#4A3B31] hover:bg-[#3A2D25] disabled:opacity-60 text-[#FFFDF4] text-[15px] font-bold shadow-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-wait"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin text-[#FFE484]" />
+              <span>후라이가 냉파 조합을 짜는 중...</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="w-5 h-5 text-[#FFE484]" />
+              <span>
+                {mode === 'mealplan'
+                  ? `AI로 ${conditions.days}일 냉파 식단 짜기`
+                  : 'AI로 오늘의 레시피 추천받기'}
+              </span>
+            </>
+          )}
+        </button>
 
         {error && (
           <div className="p-3.5 rounded-2xl bg-[#FFE4DC] border-[1.5px] border-[#F8C4B4] flex items-start gap-2 text-xs font-medium text-[#B83B24]">
@@ -669,11 +873,6 @@ export function RecommendTab({
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-bold text-[#4A3B31]">
               추천 레시피 ({singleRecipes.length})
-              {isDemoResult && (
-                <span className="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFF6D6] text-[#8F5F00]">
-                  샘플 모드
-                </span>
-              )}
             </h2>
             <span className="text-xs text-[#8D7A6B]">카드를 누르면 조리법과 재료 털기가 열려요</span>
           </div>

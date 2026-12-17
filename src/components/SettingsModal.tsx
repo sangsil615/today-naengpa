@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   CheckCircle2,
   ExternalLink,
   Eye,
@@ -33,6 +34,13 @@ export function SettingsModal({
   const [savedNotice, setSavedNotice] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      setDraftKey(apiKey);
+      setConfirmReset(false);
+    }
+  }, [isOpen, apiKey]);
+
   if (!isOpen) return null;
 
   const handleSave = (e: React.FormEvent) => {
@@ -57,6 +65,14 @@ export function SettingsModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#EFE5D4] flex items-center justify-between sticky top-0 bg-[#FFFDF4] z-10">
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="뒤로가기"
+              className="sm:hidden p-1.5 -ml-1 rounded-xl text-[#6E5B4E] hover:bg-[#F7F1E5] cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
             <KeyRound className="w-4.5 h-4.5 text-[#E07A5F]" />
             <h2 className="text-base font-bold text-[#4A3B31]">
               AI 설정 · Gemini API 키

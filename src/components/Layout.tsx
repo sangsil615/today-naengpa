@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  ArrowLeft,
   Bookmark,
   Refrigerator,
   Settings,
@@ -11,6 +12,8 @@ import { FryMascot } from './FryMascot';
 interface LayoutProps {
   activeTab: AppTab;
   onChangeTab: (tab: AppTab) => void;
+  canGoBack: boolean;
+  onGoBack: () => void;
   urgentCount: number;
   savedCount: number;
   hasApiKey: boolean;
@@ -28,6 +31,8 @@ const NAV_ITEMS: { id: AppTab; label: string; icon: typeof Refrigerator }[] = [
 export function Layout({
   activeTab,
   onChangeTab,
+  canGoBack,
+  onGoBack,
   urgentCount,
   savedCount,
   hasApiKey,
@@ -39,22 +44,34 @@ export function Layout({
     <div className="min-h-screen flex flex-col bg-[#FFFDF4] text-[#4A3B31]">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 bg-[#FFFDF4]/95 backdrop-blur-md border-b-[1.5px] border-[#EFE5D4]">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
-          {/* Brand */}
-          <button
-            type="button"
-            onClick={() => onChangeTab('fridge')}
-            className="flex items-center gap-2 text-left group cursor-pointer"
-          >
-            <div className="w-9 h-9 rounded-2xl bg-[#FFF6D6] border-[1.5px] border-[#F2DC9B] flex items-center justify-center group-hover:scale-105 transition-transform">
-              <FryMascot mood={urgentCount > 0 ? 'urgent' : 'sunny'} size={28} />
-            </div>
-            <div>
-              <span className="font-black text-[17px] tracking-tight text-[#4A3B31]">
-                오늘의 냉파
-              </span>
-            </div>
-          </button>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+          {/* Left: Back Button (when navigable) + Brand */}
+          <div className="flex items-center gap-2 min-w-0">
+            {canGoBack && (
+              <button
+                type="button"
+                onClick={onGoBack}
+                aria-label="뒤로가기"
+                className="w-9 h-9 rounded-xl border-[1.5px] border-[#EFE5D4] bg-white hover:bg-[#FFF6D6] text-[#4A3B31] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4.5 h-4.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onChangeTab('fridge')}
+              className="flex items-center gap-2 text-left group cursor-pointer min-w-0"
+            >
+              <div className="w-9 h-9 rounded-2xl bg-[#FFF6D6] border-[1.5px] border-[#F2DC9B] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <FryMascot mood={urgentCount > 0 ? 'urgent' : 'sunny'} size={28} />
+              </div>
+              <div className="truncate">
+                <span className="font-black text-[17px] tracking-tight text-[#4A3B31]">
+                  오늘의 냉파
+                </span>
+              </div>
+            </button>
+          </div>
 
           {/* Desktop Navigation */}
           <nav
